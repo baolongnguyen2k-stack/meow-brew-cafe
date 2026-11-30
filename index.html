@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Meow Brew Tycoon - Game Chủ Quán Cafe Mèo</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
     <!-- Tailwind CSS & Google Fonts -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -412,7 +413,7 @@
     </div>
 
     <!-- ==========================================
-         MODAL 3: CỬA HÀNG (MÈO, ĐỒ CHƠI, DỤNG CỤ, KHÔNG GIAN)
+         MODAL 3: CỬA HÀNG (MÈO, NHÂN VIÊN, ĐỒ CHƠI, DỤNG CỤ, KHÔNG GIAN)
          ========================================== -->
     <div id="shopModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4">
         <div class="cafe-modal rounded-3xl w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden">
@@ -733,7 +734,7 @@
             }
         ];
 
-        // Dữ liệu Cửa Hàng (4 danh mục)
+        // Dữ liệu Cửa Hàng (5 danh mục)
         const SHOP_CATALOG = {
             cats: [
                 { id: 'cat_orange', name: 'Cam Quýt', desc: 'Mèo mướp cam tinh nghịch, rất thích ăn cá.', price: 140, minLevel: 1, icon: '🐈',
@@ -935,7 +936,7 @@
         let toastTimer = null;
 
         // ==========================================
-        // 3. KẾT NỐI FIREBASE FIRESTORE (3 QUY TẮC BẮT BUỘC)
+        // 3. KẾT NỐI FIREBASE FIRESTORE
         // ==========================================
         function setCloudUI(status, text) {
             const dot = document.getElementById('cloudDot');
@@ -949,20 +950,24 @@
 
         async function initCloudStorage() {
             try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    setCloudUI('offline', 'Chế độ chơi nhanh');
-                    finishDataLoad(false);
-                    return;
-                }
-                const firebaseConfig = typeof __firebase_config === 'string'
-                    ? JSON.parse(__firebase_config)
-                    : __firebase_config;
+                // Cấu hình Firebase dự án meow-brew-cafe-e035f
+                const defaultFirebaseConfig = {
+                    apiKey: "AIzaSyBa_LWqL-BZPIqgQ3c5dBE84GWdieWqd4w",
+                    authDomain: "meow-brew-cafe-e035f.firebaseapp.com",
+                    projectId: "meow-brew-cafe-e035f",
+                    storageBucket: "meow-brew-cafe-e035f.firebasestorage.app",
+                    messagingSenderId: "472892488406",
+                    appId: "1:472892488406:web:7c1fd7017395d220d2a777"
+                };
+
+                const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                    ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
+                    : defaultFirebaseConfig;
 
                 const app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
                 auth = getAuth(app);
 
-                // RULE 3: Auth trước khi truy vấn Firestore
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     const cred = await signInWithCustomToken(auth, __initial_auth_token);
                     currentUser = cred.user;
@@ -980,13 +985,11 @@
                 isCloudReady = true;
                 setCloudUI('saving', 'Đang tải dữ liệu...');
 
-                // RULE 1: Strict Path /artifacts/{appId}/users/{userId}/saveData/cafeState
                 const saveRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saveData', 'cafeState');
                 const snap = await getDoc(saveRef);
 
                 if (snap.exists()) {
                     const loaded = snap.data();
-                    // Nếu phiên này đã liên kết tài khoản đăng nhập -> ưu tiên tải dữ liệu mới nhất từ tài khoản đó
                     if (loaded.linkedUsername) {
                         const accSaveRef = doc(db, 'artifacts', appId, 'public', 'data', 'accountSaves', loaded.linkedUsername);
                         const accSnap = await getDoc(accSaveRef);
@@ -1009,7 +1012,6 @@
                     finishDataLoad(false);
                 }
 
-                // Lắng nghe danh sách quán cafe công khai để tham quan (Multiplayer)
                 subscribePublicCafes();
             } catch (err) {
                 console.warn('Cloud sync fallback:', err);
@@ -1018,7 +1020,6 @@
             }
         }
 
-        // Đăng ký nhận danh sách các quán cafe trực tuyến (RULE 1 & RULE 2 & Error Callback)
         function subscribePublicCafes() {
             if (!db || !currentUser) return;
             const myIdEl = document.getElementById('myUserIdDisplay');
@@ -1036,11 +1037,9 @@
                             list.push({ id: docSnap.id, ...d });
                         }
                     });
-                    // Sắp xếp trong bộ nhớ JS: Level cao -> nhiều tim
                     list.sort((a, b) => (b.level || 1) - (a.level || 1) || (b.likes || 0) - (a.likes || 0));
                     publicCafes = list;
 
-                    // Cập nhật lại số lượt thích nếu đang tham quan quán đó
                     if (isVisiting && visitedCafeData) {
                         const updated = publicCafes.find((c) => c.id === visitedCafeData.id);
                         if (updated) {
@@ -1049,7 +1048,6 @@
                         }
                     }
 
-                    // Nếu modal Tham Quan đang mở thì render lại ngay
                     const visitModal = document.getElementById('visitModal');
                     if (visitModal && !visitModal.classList.contains('hidden')) {
                         renderPublicCafesList();
@@ -1064,7 +1062,6 @@
         async function saveGameOnline(immediate = false) {
             if (isVisiting) return;
 
-            // Đồng bộ chỉ số hiện tại của đàn mèo vào gameState
             if (catEntities.length > 0) {
                 gameState.cats = catEntities.map((c) => ({
                     id: c.id,
@@ -1096,13 +1093,11 @@
                     const saveRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saveData', 'cafeState');
                     await setDoc(saveRef, savePayload);
 
-                    // Nếu đã đăng nhập tài khoản -> lưu thêm vào kho lưu trữ của tài khoản đó để đăng nhập từ máy khác
                     if (activeAccount && activeAccount.username) {
                         const accSaveRef = doc(db, 'artifacts', appId, 'public', 'data', 'accountSaves', activeAccount.username);
                         await setDoc(accSaveRef, savePayload);
                     }
 
-                    // Đồng bộ bản công khai lên Phố Cafe để người chơi khác có thể ghé thăm
                     if (gameState.starterCreated) {
                         const myCafeId = getMyCafeId();
                         const publicRef = doc(db, 'artifacts', appId, 'public', 'data', 'cafes', myCafeId);
@@ -1147,7 +1142,6 @@
                 checkDailyBadge();
                 showToast(`Chào mừng trở lại ${gameState.cafeName}! ☕`);
             } else {
-                // Người chơi mới: mở bảng Đăng nhập / Đăng ký (có tùy chọn Chơi nhanh)
                 openAccountModal(true);
             }
         }
@@ -1365,7 +1359,7 @@
         }
 
         // ==========================================
-        // 6. CÁC LỚP ĐỐI TƯỢNG: HẠT, BÁT ĂN, KHÁCH HÀNG, MÈO
+        // 6. CÁC LỚP ĐỐI TƯỢNG: HẠT, BÁT ĂN, KHÁCH HÀNG, NHÂN VIÊN, MÈO
         // ==========================================
         class Particle {
             constructor(x, y, type, text = '') {
@@ -1491,9 +1485,6 @@
             }
         }
 
-        /**
-         * Lớp Khách Hàng (Customer) - Ghé quán ngồi bàn, gọi nước và thưởng thức
-         */
         class Customer {
             constructor(seatIndex, seatPos) {
                 const names = ['An', 'Bảo', 'Chi', 'Dũng', 'Hà', 'Khánh', 'Linh', 'Minh', 'Ngọc', 'Thảo'];
@@ -1512,7 +1503,7 @@
 
                 const menu = getAvailableDrinks();
                 this.drink = menu[Math.floor(Math.random() * menu.length)] || DRINK_MENU[0];
-                this.state = 'entering'; // entering | waiting | drinking | leaving
+                this.state = 'entering';
                 this.drinkTimer = 0;
                 this.bobPhase = rand(0, Math.PI * 2);
             }
@@ -1550,38 +1541,32 @@
                 ctx.translate(this.x, this.y);
                 const bob = (this.state === 'entering' || this.state === 'leaving') ? Math.sin(this.bobPhase) * 2.5 : Math.sin(this.bobPhase * 0.4) * 0.8;
 
-                // Bóng dưới chân
                 ctx.beginPath();
                 ctx.ellipse(0, 4, 18, 6, 0, 0, Math.PI * 2);
                 ctx.fillStyle = 'rgba(20, 10, 5, 0.25)';
                 ctx.fill();
 
-                // Thân áo
                 ctx.fillStyle = this.shirt;
                 ctx.beginPath();
                 ctx.roundRect(-15, -38 + bob, 30, 34, [13, 13, 6, 6]);
                 ctx.fill();
 
-                // Đầu & khuôn mặt
                 ctx.fillStyle = '#fde6d2';
                 ctx.beginPath();
                 ctx.arc(0, -50 + bob, 14, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Tóc
                 ctx.fillStyle = this.hair;
                 ctx.beginPath();
                 ctx.arc(0, -54 + bob, 14.5, Math.PI, Math.PI * 2);
                 ctx.fill();
 
-                // Mắt
                 ctx.fillStyle = '#1e293b';
                 ctx.beginPath();
                 ctx.arc(-4.5, -50 + bob, 1.8, 0, Math.PI * 2);
                 ctx.arc(4.5, -50 + bob, 1.8, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Bong bóng gọi món khi đang chờ
                 if (this.state === 'waiting') {
                     const floatY = -88 + Math.sin(time * 3.5 + this.seatIndex) * 3;
                     ctx.beginPath();
@@ -1597,7 +1582,6 @@
                     ctx.textBaseline = 'middle';
                     ctx.fillText(this.drink.icon, 0, floatY - 1);
                 } else if (this.state === 'drinking') {
-                    // Ly nước đặt trên bàn
                     ctx.font = '16px sans-serif';
                     ctx.textAlign = 'center';
                     ctx.fillText(this.drink.icon, 0, -24);
@@ -1607,14 +1591,11 @@
             }
         }
 
-        /**
-         * Lớp Nhân Viên (StaffMember) - Tự động pha chế hoặc chăm sóc mèo
-         */
         class StaffMember {
             constructor(staffCfg, idx) {
                 this.id = staffCfg.id;
                 this.name = staffCfg.name;
-                this.role = staffCfg.role; // 'barista' | 'caretaker' | 'manager'
+                this.role = staffCfg.role;
                 this.apron = staffCfg.apron;
                 this.hair = staffCfg.hair;
                 this.speed = staffCfg.speed || 5.5;
@@ -1642,7 +1623,6 @@
                 this.bobPhase += 0.09 * s;
                 if (this.actionBubbleTimer > 0) this.actionBubbleTimer -= dt;
 
-                // Di chuyển mượt về vị trí mục tiêu
                 const dx = this.targetX - this.x;
                 const dy = this.targetY - this.y;
                 const dist = Math.hypot(dx, dy);
@@ -1651,7 +1631,6 @@
                     this.y += (dy / dist) * 1.5 * s;
                 }
 
-                // Nếu đang tham quan quán người khác, nhân viên chỉ đi dạo trang trí
                 if (isVisiting) {
                     this.workTimer -= dt;
                     if (this.workTimer <= 0 && this.role !== 'barista') {
@@ -1666,7 +1645,6 @@
                 this.workTimer -= dt;
                 if (this.workTimer <= 0) {
                     if (this.role === 'barista') {
-                        // Tự động pha chế cho 1 khách đang chờ (tránh khách chủ quán đang mở modal)
                         const waitingCust = customers.find((c) => c.state === 'waiting' && c !== activeBrewCustomer);
                         if (waitingCust) {
                             completeCustomerOrder(waitingCust, true, this.name);
@@ -1677,7 +1655,6 @@
                             this.workTimer = 1.2;
                         }
                     } else if (this.role === 'caretaker') {
-                        // Tìm chú mèo đang đói nhất hoặc bẩn nhất để chăm sóc
                         let needyCat = null;
                         let lowest = 80;
                         catEntities.forEach((c) => {
@@ -1710,7 +1687,6 @@
                         }
                         this.workTimer = this.speed;
                     } else if (this.role === 'manager') {
-                        // Quản lý đi tuần quanh quán, tăng nhẹ hạnh phúc cho mèo
                         const bounds = getFloorBounds();
                         this.targetX = rand(bounds.minX + 40, bounds.maxX - 40);
                         this.targetY = rand(bounds.minY + 10, bounds.maxY - 25);
@@ -1727,13 +1703,11 @@
                 ctx.translate(this.x, this.y);
                 const bob = Math.sin(this.bobPhase) * 1.6;
 
-                // Bóng dưới chân
                 ctx.beginPath();
                 ctx.ellipse(0, 4, 18, 6, 0, 0, Math.PI * 2);
                 ctx.fillStyle = 'rgba(20, 10, 5, 0.25)';
                 ctx.fill();
 
-                // Áo sơ mi trắng + tạp dề nhân viên
                 ctx.fillStyle = '#fffbeb';
                 ctx.beginPath();
                 ctx.roundRect(-14, -38 + bob, 28, 34, [12, 12, 5, 5]);
@@ -1744,26 +1718,22 @@
                 ctx.roundRect(-11, -28 + bob, 22, 24, 4);
                 ctx.fill();
 
-                // Đầu & mặt
                 ctx.fillStyle = '#fde6d2';
                 ctx.beginPath();
                 ctx.arc(0, -50 + bob, 14, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Tóc
                 ctx.fillStyle = this.hair;
                 ctx.beginPath();
                 ctx.arc(0, -54 + bob, 14.5, Math.PI, Math.PI * 2);
                 ctx.fill();
 
-                // Mắt cười thân thiện
                 ctx.fillStyle = '#1e293b';
                 ctx.beginPath();
                 ctx.arc(-4.5, -50 + bob, 1.8, 0, Math.PI * 2);
                 ctx.arc(4.5, -50 + bob, 1.8, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Nhãn tên nhân viên
                 ctx.font = '700 10px Quicksand, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#fde68a';
@@ -1772,7 +1742,6 @@
                 ctx.fillText(this.name.split(' ').slice(-1)[0], 0, 17);
                 ctx.shadowBlur = 0;
 
-                // Bong bóng hành động khi đang làm việc
                 if (this.actionBubbleTimer > 0 && this.actionBubble) {
                     ctx.beginPath();
                     ctx.roundRect(-15, -86 + bob, 30, 24, 10);
@@ -1788,9 +1757,6 @@
             }
         }
 
-        /**
-         * Lớp Mèo (Cat) - Đồ họa sắc nét, tương tác đầy đủ
-         */
         class Cat {
             constructor(data, idx) {
                 this.id = data.id || ('cat_' + idx);
@@ -1884,7 +1850,6 @@
                 const s = dt * 60;
                 this.tailPhase += (this.state === 'beingPetted' ? 0.14 : 0.06) * s;
 
-                // Hiệu ứng giảm hao hụt nếu sở hữu Máy lọc nước hoặc Đồ chơi
                 const viewSt = getActiveViewState();
                 const decayMult = (viewSt.ownedGear || []).includes('gear_fountain') ? 0.55 : 1.0;
                 const happyBonus = ((viewSt.ownedToys || []).length * 0.05) * dt;
@@ -1908,7 +1873,6 @@
                     return;
                 }
 
-                // Tự động đi tìm bát ăn nếu có
                 if (this.state !== 'eating' && this.hunger < 94) {
                     let bestBowl = null;
                     let minDist = Infinity;
@@ -2004,7 +1968,6 @@
             }
         }
 
-        // Hàm vẽ chú mèo dùng chung cho cả Canvas chính và Preview tạo mèo
         function drawCatSprite(ctx, cat, x, y, scale = 1, isSelected = false) {
             ctx.save();
             ctx.translate(x, y);
@@ -2024,7 +1987,6 @@
                 ctx.setLineDash([]);
             }
 
-            // Bóng đổ mềm
             ctx.beginPath();
             ctx.ellipse(0, 4, 28, 9, 0, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(28, 14, 6, 0.28)';
@@ -2037,7 +1999,6 @@
                 ? Math.abs(Math.sin(cat.walkPhase || 0)) * -4
                 : Math.sin(time * 2.2 + (cat.pitch || 1)) * 1.2;
 
-            // Đuôi
             const tailWag = Math.sin(cat.tailPhase || time * 3) * (isSleeping ? 4 : 11);
             ctx.beginPath();
             ctx.moveTo(-20, -14 + bob);
@@ -2047,7 +2008,6 @@
             ctx.lineCap = 'round';
             ctx.stroke();
 
-            // Chân
             if (!isSleeping) {
                 const legSwing = (cat.state === 'walking' || cat.state === 'called') ? Math.sin(cat.walkPhase || 0) * 6 : 0;
                 const pawColor = (cat.pattern === 'tuxedo' || cat.pattern === 'calico') ? '#ffffff' : (cat.pattern === 'siamese' ? cat.secondary : cat.fur);
@@ -2060,7 +2020,6 @@
                 ctx.fill();
             }
 
-            // Thân
             ctx.save();
             ctx.translate(0, isSleeping ? 5 : bob);
 
@@ -2094,7 +2053,6 @@
             }
             ctx.restore();
 
-            // Vòng cổ + chuông vàng
             if (!isSleeping) {
                 ctx.beginPath();
                 ctx.moveTo(10, -24);
@@ -2110,14 +2068,12 @@
                 ctx.fill();
             }
 
-            // Đầu mèo
             const headX = isSleeping ? 14 : (isEating ? 23 : 19);
             const headY = isSleeping ? -15 : (isEating ? -15 + Math.sin(time * 14) * 2.5 : -33);
             ctx.save();
             ctx.translate(headX, headY);
 
             const earColor = cat.pattern === 'siamese' ? cat.secondary : cat.fur;
-            // Tai sau
             ctx.beginPath();
             ctx.moveTo(-11, -8); ctx.lineTo(-14, -22); ctx.lineTo(-2, -13); ctx.closePath();
             ctx.fillStyle = earColor; ctx.fill();
@@ -2125,7 +2081,6 @@
             ctx.moveTo(-10, -10); ctx.lineTo(-12, -18); ctx.lineTo(-4, -12); ctx.closePath();
             ctx.fillStyle = '#fda4af'; ctx.fill();
 
-            // Tai trước
             ctx.beginPath();
             ctx.moveTo(1, -13); ctx.lineTo(10, -23); ctx.lineTo(12, -8); ctx.closePath();
             ctx.fillStyle = cat.pattern === 'calico' ? (cat.patchDark || '#292524') : earColor; ctx.fill();
@@ -2133,7 +2088,6 @@
             ctx.moveTo(3, -12); ctx.lineTo(9, -19); ctx.lineTo(10, -10); ctx.closePath();
             ctx.fillStyle = '#fda4af'; ctx.fill();
 
-            // Khuôn mặt
             ctx.beginPath();
             ctx.ellipse(0, 0, 16, 14, 0, 0, Math.PI * 2);
             ctx.fillStyle = cat.fur;
@@ -2148,14 +2102,12 @@
                 ctx.globalAlpha = 1;
             }
 
-            // Má hồng
             ctx.fillStyle = 'rgba(251, 113, 133, 0.35)';
             ctx.beginPath();
             ctx.ellipse(-4, 4, 3.2, 2, 0, 0, Math.PI * 2);
             ctx.ellipse(11, 4, 3.2, 2, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Mắt
             ctx.strokeStyle = '#1e293b';
             ctx.fillStyle = '#1e293b';
             ctx.lineWidth = 2;
@@ -2171,7 +2123,6 @@
                 ctx.beginPath(); ctx.arc(0, -2, 1.0, 0, Math.PI * 2); ctx.arc(10, -2, 1.0, 0, Math.PI * 2); ctx.fill();
             }
 
-            // Mũi & miệng
             ctx.fillStyle = '#fb7185';
             ctx.beginPath(); ctx.arc(4.5, 2.8, 1.8, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = '#475569';
@@ -2181,8 +2132,8 @@
             ctx.moveTo(4.5, 4.2); ctx.quadraticCurveTo(6.5, 7, 8, 5.5);
             ctx.stroke();
 
-            ctx.restore(); // đầu
-            ctx.restore(); // thân
+            ctx.restore();
+            ctx.restore();
 
             if (cat.hygiene !== undefined && cat.hygiene < 52) {
                 ctx.fillStyle = 'rgba(115, 82, 58, 0.55)';
@@ -2191,9 +2142,8 @@
                 ctx.arc(6, -24, 2.5, 0, Math.PI * 2);
                 ctx.fill();
             }
-            ctx.restore(); // hướng
+            ctx.restore();
 
-            // Bong bóng nhu cầu
             if (cat.hunger !== undefined && cat.state !== 'eating' && cat.state !== 'beingCleaned' && cat.state !== 'beingPetted') {
                 let needIcon = null;
                 if (cat.hunger < 45) needIcon = '🐟';
@@ -2251,7 +2201,6 @@
             const amb = AMBIENT_MODES[(viewSt.ambientIdx || 0) % AMBIENT_MODES.length];
             const splitY = height * 0.54;
 
-            // 1. Tường quán + hoa văn giấy dán tường tinh tế
             const wallGrad = ctx.createLinearGradient(0, 0, 0, splitY);
             wallGrad.addColorStop(0, amb.wallTop);
             wallGrad.addColorStop(1, amb.wallBottom);
@@ -2263,13 +2212,11 @@
                 ctx.fillRect(x, 0, 14, splitY);
             }
 
-            // Lam gỗ ốp tường sang trọng
             ctx.fillStyle = amb.isNight ? '#2a1a14' : '#9c6644';
             ctx.fillRect(0, splitY - 26, width, 26);
             ctx.fillStyle = amb.isNight ? '#3d261d' : '#b8835a';
             ctx.fillRect(0, splitY - 28, width, 4);
 
-            // 2. Sàn gỗ vân ghép cao cấp
             const floorGrad = ctx.createLinearGradient(0, splitY, 0, height);
             floorGrad.addColorStop(0, amb.floorTop);
             floorGrad.addColorStop(1, amb.floorBottom);
@@ -2285,7 +2232,6 @@
                 ctx.stroke();
             }
 
-            // 3. Cửa sổ lớn với bầu trời & tia nắng
             const winW = Math.min(240, width * 0.34);
             const winH = Math.min(165, splitY * 0.52);
             const winX = width * 0.47 - winW * 0.5;
@@ -2330,7 +2276,6 @@
             ctx.moveTo(winX, winY + winH * 0.52); ctx.lineTo(winX + winW, winY + winH * 0.52);
             ctx.stroke();
 
-            // Tia nắng chiếu xiên
             ctx.beginPath();
             ctx.moveTo(winX, winY + winH);
             ctx.lineTo(winX + winW, winY + winH);
@@ -2340,7 +2285,6 @@
             ctx.fillStyle = amb.sunRay;
             ctx.fill();
 
-            // 4. Đèn dây Fairy Lights + Cây xanh (nếu đã mua space_plants)
             if (spaces.includes('space_plants')) {
                 ctx.save();
                 ctx.strokeStyle = 'rgba(60, 40, 25, 0.5)';
@@ -2359,7 +2303,6 @@
                     ctx.arc(lx, ly + 4, 3.8, 0, Math.PI * 2);
                     ctx.fill();
                 }
-                // Chậu cây xanh góc phải cửa sổ
                 const px = winX + winW + 26;
                 const py = splitY - 12;
                 ctx.fillStyle = '#c2410c';
@@ -2373,13 +2316,11 @@
                 ctx.restore();
             }
 
-            // 5. Kệ gỗ sách & gác mèo (nếu đã mua space_loft)
             if (spaces.includes('space_loft')) {
                 const sx = width * 0.14;
                 const sy = splitY * 0.34;
                 ctx.fillStyle = '#7c4a2d';
                 ctx.beginPath(); ctx.roundRect(sx - 45, sy, 90, 9, 4); ctx.fill();
-                // Vài cuốn sách đầy màu sắc
                 const bCols = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'];
                 bCols.forEach((col, i) => {
                     ctx.fillStyle = col;
@@ -2387,7 +2328,6 @@
                 });
             }
 
-            // 6. Quầy Bar Pha Chế Chuyên Nghiệp bên trái
             const barX = Math.max(24, width * 0.04);
             const barW = Math.min(160, width * 0.22);
             const barY = splitY - 48;
@@ -2397,19 +2337,16 @@
             ctx.fillStyle = '#8d5b3c';
             ctx.beginPath(); ctx.roundRect(barX - 5, barY - 6, barW + 10, 11, 5); ctx.fill();
 
-            // Máy pha Espresso trên quầy (xịn hơn nếu mua gear_espresso)
             const hasProMachine = gear.includes('gear_espresso');
             ctx.fillStyle = hasProMachine ? '#e2e8f0' : '#475569';
             ctx.beginPath(); ctx.roundRect(barX + 16, barY - 34, 38, 28, 5); ctx.fill();
             ctx.fillStyle = hasProMachine ? '#f59e0b' : '#94a3b8';
             ctx.fillRect(barX + 22, barY - 28, 26, 7);
-            // Ly sứ xếp trên quầy
             ctx.fillStyle = '#fffbeb';
             ctx.fillRect(barX + 68, barY - 18, 12, 12);
             ctx.fillRect(barX + 84, barY - 18, 12, 12);
             ctx.restore();
 
-            // 7. Cây Mèo (nâng cấp Hoàng Gia nếu đã mua toy_tower)
             const treeX = Math.min(width - 55, width * 0.92);
             const treeBaseY = splitY + 18;
             const isRoyalTree = toys.includes('toy_tower');
@@ -2427,7 +2364,6 @@
             }
             ctx.restore();
 
-            // 8. Máy lọc nước vòi sen (nếu đã mua gear_fountain)
             if (gear.includes('gear_fountain')) {
                 const fx = barX + barW + 26;
                 const fy = splitY + 12;
@@ -2437,7 +2373,6 @@
                 ctx.beginPath(); ctx.arc(fx, fy - 16 + Math.sin(time * 8) * 1.5, 5, 0, Math.PI * 2); ctx.fill();
             }
 
-            // 9. Thảm tròn giữa quán (VIP sang trọng nếu đã mua space_vip)
             const isVip = spaces.includes('space_vip');
             ctx.save();
             ctx.beginPath();
@@ -2451,7 +2386,6 @@
             ctx.stroke();
             ctx.restore();
 
-            // 10. Hộp carton & Đồ chơi trên sàn
             if (toys.includes('toy_box')) {
                 const bx = width * 0.16;
                 const by = height * 0.78;
@@ -2484,7 +2418,6 @@
                 ctx.restore();
             }
 
-            // 11. Bàn ghế cho khách ngồi
             const seats = getCustomerSeats();
             seats.forEach((s) => {
                 ctx.save();
@@ -2500,7 +2433,6 @@
                 ctx.restore();
             });
 
-            // 12. Hạt bụi ánh nắng lấp lánh
             ctx.fillStyle = amb.isNight ? 'rgba(254, 240, 138, 0.25)' : 'rgba(255, 255, 255, 0.35)';
             floatingDust.forEach((d) => {
                 ctx.beginPath();
@@ -2574,7 +2506,6 @@
             if (gameState.ownedStaff.includes('staff_barista_pro')) mult += 0.15;
             if (catEntities.some((c) => c.pattern === 'calico')) mult += 0.1;
 
-            // Tiền tip dựa theo độ hạnh phúc trung bình của mèo + Quản lý quán
             const avgHappy = getAvgCatHappiness();
             let tipRate = avgHappy > 70 ? 0.25 : 0.1;
             if (gameState.ownedStaff.includes('staff_manager')) tipRate += 0.2;
@@ -2626,7 +2557,7 @@
         }
 
         // ==========================================
-        // 9. CỬA HÀNG (MÈO, ĐỒ CHƠI, DỤNG CỤ, KHÔNG GIAN)
+        // 9. CỬA HÀNG
         // ==========================================
         function openShopModal() {
             updateAllHUD();
@@ -2745,7 +2676,7 @@
         }
 
         // ==========================================
-        // 9B. CỘNG ĐỒNG & THAM QUAN QUÁN NGƯỜI KHÁC (MULTIPLAYER)
+        // 9B. CỘNG ĐỒNG & THAM QUAN QUÁN NGƯỜI KHÁC
         // ==========================================
         function openVisitModal() {
             const modal = document.getElementById('visitModal');
@@ -2815,7 +2746,6 @@
         }
 
         function enterVisitMode(cafeData) {
-            // Lưu dữ liệu quán mình trước khi đi tham quan
             if (!isVisiting) saveGameOnline(true);
 
             isVisiting = true;
@@ -2824,13 +2754,11 @@
             closeShopModal();
             closeBrewModal();
 
-            // Dọn khách & bát ăn tạm thời, tải mèo + nhân viên của quán bạn bè
             customers = [];
             foodBowls = [];
             renderOrdersSidebar();
             spawnEntitiesFromState(visitedCafeData);
 
-            // Hiện banner tham quan
             const banner = document.getElementById('visitBanner');
             document.getElementById('visitCafeTitle').textContent = `${visitedCafeData.cafeName || 'Quán Bạn Bè'} (Lv.${visitedCafeData.level || 1})`;
             document.getElementById('visitLikeCount').textContent = visitedCafeData.likes || 0;
@@ -2879,7 +2807,6 @@
                 updateAllHUD();
                 showToast('Đã thả tim cho quán bạn bè! Bạn nhận thưởng +10 🪙 ❤️');
 
-                // Lưu riêng danh sách đã thả tim & xu vào tài khoản của mình
                 const saveRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saveData', 'cafeState');
                 await setDoc(saveRef, {
                     likedCafes: gameState.likedCafes,
@@ -2958,7 +2885,6 @@
             const profSec = document.getElementById('accountProfileSection');
             const closeBtn = document.getElementById('closeAccountBtn');
 
-            // Ẩn nút X nếu người chơi chưa tạo quán (bắt buộc chọn Đăng nhập / Đăng ký / Chơi nhanh)
             closeBtn.classList.toggle('hidden', isStartupPrompt && !gameState.starterCreated);
             showAccountFormMsg('');
 
@@ -3032,7 +2958,6 @@
                 updateAccountHUD();
                 closeAccountModal();
 
-                // Nếu người chơi đang chơi ở chế độ Khách -> liên kết ngay tiến trình hiện tại vào tài khoản mới
                 if (gameState.starterCreated && catEntities.length > 0) {
                     await saveGameOnline(true);
                     showToast(`Tạo tài khoản @${username} thành công! Dữ liệu quán đã được đồng bộ ✨`);
@@ -3087,7 +3012,6 @@
                     return;
                 }
 
-                // Đăng nhập thành công -> thoát chế độ tham quan nếu đang đi thăm
                 if (isVisiting) exitVisitMode();
 
                 activeAccount = {
@@ -3095,7 +3019,6 @@
                     displayName: accData.displayName || accData.username
                 };
 
-                // Tải dữ liệu quán cafe của tài khoản này
                 const accSaveRef = doc(db, 'artifacts', appId, 'public', 'data', 'accountSaves', username);
                 const saveSnap = await getDoc(accSaveRef);
 
@@ -3110,7 +3033,7 @@
                     checkDailyBadge();
                     updateAccountHUD();
                     closeAccountModal();
-                    await saveGameOnline(true); // Liên kết phiên hiện tại
+                    await saveGameOnline(true);
                     showToast(`Đăng nhập thành công! Chào mừng ${activeAccount.displayName} ☕`);
                 } else {
                     gameState = createDefaultGameState();
@@ -3142,7 +3065,6 @@
             if (isVisiting) exitVisitMode();
             await saveGameOnline(true);
 
-            // Gỡ liên kết tài khoản khỏi phiên hiện tại
             if (isCloudReady && db && currentUser) {
                 try {
                     const saveRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saveData', 'cafeState');
@@ -3214,7 +3136,6 @@
             }
             gameState.lastLoginDate = today;
 
-            // Xu may mắn ngẫu nhiên (60 - 150) + thưởng chuỗi đăng nhập
             const luckyBase = Math.floor(rand(60, 151));
             const streakBonus = Math.min(gameState.loginStreak * 15, 150);
             const totalReward = luckyBase + streakBonus;
@@ -3383,7 +3304,6 @@
         }
 
         function handleCanvasInteraction(x, y, isDrag = false) {
-            // Ưu tiên chạm vào khách đang order nước để mở quầy pha chế
             if (!isDrag) {
                 const hitCustomer = findCustomerAt(x, y);
                 if (hitCustomer) {
@@ -3442,7 +3362,6 @@
 
             window.addEventListener('pointerup', () => { isPointerDown = false; });
 
-            // Thanh công cụ
             document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     initAudio();
@@ -3452,7 +3371,6 @@
                 });
             });
 
-            // Đổi buổi sáng / chiều / đêm
             document.getElementById('ambientToggleBtn').addEventListener('click', () => {
                 initAudio();
                 gameState.ambientIdx = (gameState.ambientIdx + 1) % AMBIENT_MODES.length;
@@ -3462,7 +3380,6 @@
                 saveGameOnline();
             });
 
-            // Âm thanh
             document.getElementById('soundToggleBtn').addEventListener('click', () => {
                 initAudio();
                 soundEnabled = !soundEnabled;
@@ -3476,7 +3393,6 @@
                 }
             });
 
-            // Nút mở / đóng các Modal
             document.getElementById('confirmStarterBtn').addEventListener('click', confirmStarterCat);
             document.getElementById('accountBtn').addEventListener('click', () => openAccountModal(false));
             document.getElementById('closeAccountBtn').addEventListener('click', closeAccountModal);
@@ -3510,7 +3426,6 @@
                 document.getElementById('levelUpModal').classList.remove('flex');
             });
 
-            // Tabs cửa hàng
             document.querySelectorAll('.shop-tab[data-tab]').forEach((tab) => {
                 tab.addEventListener('click', () => {
                     activeShopTab = tab.dataset.tab;
@@ -3555,7 +3470,6 @@
             const bounds = getFloorBounds();
             const s = dt * 60;
 
-            // Cuộn len lăn nhẹ
             if (toys.includes('toy_yarn')) {
                 toyYarnObj.x += toyYarnObj.vx * s;
                 toyYarnObj.y += toyYarnObj.vy * s;
@@ -3564,7 +3478,6 @@
                 if (toyYarnObj.y < bounds.minY + 20 || toyYarnObj.y > bounds.maxY - 10) toyYarnObj.vy *= -1;
             }
 
-            // Chuột dây cót chạy quanh sàn
             if (toys.includes('toy_mouse')) {
                 toyMouseObj.x += toyMouseObj.vx * s;
                 toyMouseObj.y += toyMouseObj.vy * s;
@@ -3572,17 +3485,14 @@
                 if (toyMouseObj.y < bounds.minY + 30 || toyMouseObj.y > bounds.maxY - 15) toyMouseObj.vy *= -1;
             }
 
-            // Bụi nắng bay nhẹ
             floatingDust.forEach((d) => {
                 d.y -= d.vy * s;
                 d.x += Math.sin(time + d.phase) * 0.15 * s;
                 if (d.y < 20) { d.y = height * 0.75; d.x = rand(0, width); }
             });
 
-            // Cập nhật nhân viên
             staffEntities.forEach((st) => st.update(dt));
 
-            // Chỉ đón khách khi ở quán của mình và đã tạo mèo khởi đầu
             if (!gameState.starterCreated || isVisiting) return;
 
             customerSpawnTimer -= dt;
@@ -3629,7 +3539,6 @@
             }
 
             catEntities.forEach((cat) => cat.update(dt));
-            // Sắp xếp độ sâu trục Y: Nhân viên, Khách hàng, Bát ăn, Mèo
             const renderables = [
                 ...staffEntities.map((st) => ({ y: st.y - 6, draw: () => st.draw(ctx) })),
                 ...customers.map((c) => ({ y: c.y - 10, draw: () => c.draw(ctx) })),
