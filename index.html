@@ -843,7 +843,7 @@
                 gachaPity: 0,
                 likes: 0, ambientIdx: 0, lastLoginDate: '', loginStreak: 0,
                 ownedToys: [], ownedGear: [], ownedSpaces: [], ownedStaff: [],
-                staffNames: {}, likedCafes: [], claimedQuests: [], cats: []
+                staffNames: {}, likedCafes: [], claimedQuests: [], processedStealLogIds: [], cats: []
             };
         }
 
@@ -924,6 +924,7 @@
                 staffNames: loaded.staffNames && typeof loaded.staffNames === 'object' ? loaded.staffNames : {},
                 likedCafes: Array.isArray(loaded.likedCafes) ? loaded.likedCafes : [],
                 claimedQuests: Array.isArray(loaded.claimedQuests) ? loaded.claimedQuests : [],
+                processedStealLogIds: Array.isArray(loaded.processedStealLogIds) ? loaded.processedStealLogIds : [],
                 cats: Array.isArray(loaded.cats) ? loaded.cats : []
             };
         }
@@ -1071,7 +1072,7 @@
             if (!db || !currentUser) return;
             if (unsubscribeStealLogs) unsubscribeStealLogs();
             const logsCol = collection(db, 'artifacts', appId, 'public', 'data', 'stealLogs');
-            unsubscribeStealLogs = onSnapshot(logsCol, (snapshot) => {
+            unsubscribeStealLogs = onSnapshot(logsCol, async (snapshot) => {
                 const myId = getMyCafeId();
                 const list = [];
                 snapshot.forEach((s) => {
@@ -1080,6 +1081,46 @@
                 });
                 list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                 myStealLogs = list.slice(0, 30);
+
+                // Đồng bộ xóa mèo bị cướp khỏi quán của mình (kể cả đang online hoặc vừa đăng nhập lại)
+                if (gameState.starterCreated) {
+                    let lostCats = [];
+                    list.forEach((log) => {
+                        if (log.success && log.catId && !gameState.processedStealLogIds.includes(log.id)) {
+                            gameState.processedStealLogIds.push(log.id);
+                            const prevLen = gameState.cats.length;
+                            gameState.cats = gameState.cats.filter((c) => c.id !== log.catId);
+                            if (!isVisiting) {
+                                const hadEntity = catEntities.some((c) => c.id === log.catId);
+                                catEntities = catEntities.filter((c) => c.id !== log.catId);
+                                if (selectedCat && selectedCat.id === log.catId) {
+                                    selectedCat = catEntities[0] || null;
+                                    updateStatusCard();
+                                }
+                                if (hadEntity || gameState.cats.length < prevLen) lostCats.push(log);
+                            } else if (gameState.cats.length < prevLen) {
+                                lostCats.push(log);
+                            }
+                        }
+                    });
+
+                    if (lostCats.length > 0) {
+                        const latest = lostCats[0];
+                        showToast(`🚨 ${latest.attackerCafeName || 'Kẻ lạ'} vừa cướp mất bé ${latest.catName} của bạn!`);
+                        try {
+                            const patch = {
+                                cats: gameState.cats,
+                                processedStealLogIds: gameState.processedStealLogIds,
+                                updatedAt: Date.now()
+                            };
+                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saveData', 'cafeState'), patch, { merge: true });
+                            if (activeAccount && activeAccount.username) {
+                                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accountSaves', activeAccount.username), patch, { merge: true });
+                            }
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cafes', myId), { cats: gameState.cats, updatedAt: Date.now() }, { merge: true });
+                        } catch (e) { console.warn('Sync stolen cat removal error:', e); }
+                    }
+                }
 
                 const badge = document.getElementById('stealBadge');
                 if (badge) {
@@ -1095,7 +1136,7 @@
 
         async function saveGameOnline(immediate = false) {
             if (isVisiting) return;
-            if (catEntities.length > 0) {
+            if (gameState.starterCreated) {
                 gameState.cats = catEntities.map((c) => ({
                     id: c.id, breedId: c.breedId, name: c.name, rarity: c.rarity, tier: c.tier,
                     fur: c.fur, secondary: c.secondary, patchDark: c.patchDark || '',
@@ -1146,7 +1187,7 @@
 
         function finishDataLoad(hasSavedData) {
             updateAccountHUD();
-            if (hasSavedData && gameState.starterCreated && gameState.cats.length > 0) {
+            if (hasSavedData && gameState.starterCreated) {
                 spawnEntitiesFromState(gameState);
                 updateAllHUD();
                 checkDailyBadge();
@@ -2449,14 +2490,15 @@
         async function attemptStealCat() {
             if (!isVisiting || !visitedCafeData) return;
             const targetCats = visitedCafeData.cats || [];
-            if (targetCats.length === 0) { showToast('Quán này chưa có mèo để cướp!'); return; }
+            if (targetCats.length === 0) { showToast('Quán này không còn mèo để cướp!'); return; }
 
             const fee = 30;
             if (gameState.coins < fee) { showToast(`Cần ${fee} 🪙 chi phí đột nhập!`); return; }
             gameState.coins -= fee;
             updateAllHUD();
 
-            const targetCat = targetCats[Math.floor(Math.random() * targetCats.length)];
+            const targetIndex = Math.floor(Math.random() * targetCats.length);
+            const targetCat = targetCats[targetIndex];
             const rar = RARITY_CONFIG[targetCat.rarity || 'common'] || RARITY_CONFIG.common;
             const guardDef = getGuardDefense(visitedCafeData.ownedStaff);
             const revengeBonus = isRevengeVisit ? 15 : 0;
@@ -2464,26 +2506,77 @@
             const isSuccess = Math.random() * 100 <= finalChance;
 
             if (isSuccess) {
-                const stolen = { ...targetCat, id: `${targetCat.breedId || 'cat'}_stolen_${Date.now()}`, name: `${targetCat.name} (Chiến lợi phẩm)` };
+                // 1. Xóa mèo ngay khỏi quán của người bị cướp (hiển thị & dữ liệu)
+                const remainingTargetCats = targetCats.filter((c, i) => (targetCat.id ? c.id !== targetCat.id : i !== targetIndex));
+                visitedCafeData.cats = remainingTargetCats;
+
+                const stolenEntity = catEntities.find((c) => c.id === targetCat.id);
+                if (stolenEntity) {
+                    particles.push(new Particle(stolenEntity.x, stolenEntity.y - 45, 'text', '🥷 Đã cướp!'));
+                    catEntities = catEntities.filter((c) => c.id !== targetCat.id);
+                    if (selectedCat && selectedCat.id === targetCat.id) {
+                        selectedCat = catEntities[0] || null;
+                        updateStatusCard();
+                    }
+                }
+
+                // 2. Chuyển chú mèo sang quán của mình
+                const stolen = {
+                    ...targetCat,
+                    id: `${targetCat.breedId || 'cat'}_stolen_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+                    name: targetCat.name || 'Mèo'
+                };
                 gameState.cats.push(stolen);
                 playLevelUpSound();
-                showToast(`🥷 CƯỚP THÀNH CÔNG bé ${targetCat.name} (${rar.label})! (Tỉ lệ ${finalChance}%)`);
+                showToast(`🥷 CƯỚP THÀNH CÔNG bé ${targetCat.name} (${rar.label})! Mèo đã chuyển về quán của bạn!`);
+
+                // 3. Cập nhật đồng thời cả quán người bị cướp và quán của mình trên Firestore
                 if (isCloudReady && db && currentUser) {
-                    const saveRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saveData', 'cafeState');
-                    await setDoc(saveRef, { cats: gameState.cats, coins: gameState.coins }, { merge: true });
+                    try {
+                        // Xóa mèo khỏi quán công khai của người bị cướp
+                        if (visitedCafeData.id) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cafes', visitedCafeData.id), {
+                                cats: remainingTargetCats,
+                                updatedAt: Date.now()
+                            }, { merge: true });
+                            // Nếu người bị cướp dùng tài khoản đăng nhập, cập nhật luôn bản lưu tài khoản
+                            if (visitedCafeData.id.startsWith('acc_')) {
+                                const victimUser = visitedCafeData.id.slice(4);
+                                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accountSaves', victimUser), {
+                                    cats: remainingTargetCats,
+                                    updatedAt: Date.now()
+                                }, { merge: true });
+                            }
+                        }
+
+                        // Lưu mèo mới cướp vào quán của mình
+                        const myPatch = { cats: gameState.cats, coins: gameState.coins, updatedAt: Date.now() };
+                        await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saveData', 'cafeState'), myPatch, { merge: true });
+                        if (activeAccount && activeAccount.username) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accountSaves', activeAccount.username), myPatch, { merge: true });
+                        }
+                        const myCafeId = getMyCafeId();
+                        if (myCafeId) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cafes', myCafeId), {
+                                cats: gameState.cats,
+                                updatedAt: Date.now()
+                            }, { merge: true });
+                        }
+                    } catch (err) { console.warn('Steal sync error:', err); }
                 }
             } else {
                 playTone(180, 0.3, 'sawtooth', 0.07, 110);
                 showToast(`🚨 Bị Bảo Vệ phát hiện! Cướp thất bại (Phòng thủ: ${guardDef}%).`);
             }
 
-            // Ghi nhật ký đột nhập lên Firestore để chủ quán kia nhận thông báo & trả thù
+            // Ghi nhật ký đột nhập (kèm catId để máy của người bị cướp tự động xóa mèo)
             if (isCloudReady && db && currentUser && visitedCafeData.id) {
                 try {
                     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'stealLogs'), {
                         targetCafeId: visitedCafeData.id,
                         attackerCafeId: getMyCafeId(),
                         attackerCafeName: gameState.cafeName || 'Quán Mèo Ẩn Danh',
+                        catId: targetCat.id || '',
                         catName: targetCat.name || 'Mèo',
                         success: isSuccess,
                         createdAt: Date.now()
@@ -2667,13 +2760,13 @@
             activeAccount = { username, displayName: accSnap.data().displayName || username };
             const saveSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accountSaves', username));
             document.getElementById('accountModal').classList.replace('flex', 'hidden');
-            subscribeStealLogs();
             if (saveSnap.exists() && saveSnap.data().starterCreated) {
                 applyLoadedState(saveSnap.data()); spawnEntitiesFromState(gameState); updateAllHUD(); checkDailyBadge(); checkQuestBadge(); updateAccountHUD();
                 await saveGameOnline(true); showToast(`Chào mừng ${activeAccount.displayName}! ☕`);
             } else {
                 gameState = createDefaultGameState(); catEntities = []; staffEntities = []; updateAllHUD(); updateAccountHUD(); openStarterModal();
             }
+            subscribeStealLogs();
         }
         async function handleAccountLogout() {
             if (isVisiting) exitVisitMode();
