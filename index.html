@@ -34,10 +34,13 @@
         <!-- Row 1: Thông tin quán & chỉ số -->
         <div class="pointer-events-auto glass-panel rounded-2xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-xl">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-lg shadow">☕</div>
+                <button id="openProfileBtn" title="Hồ sơ tài khoản & Đổi Avatar / Nick" class="btn-press relative w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 border-2 border-amber-200/80 flex items-center justify-center text-lg shadow overflow-hidden flex-shrink-0">
+                    <span id="hudAvatarWrap" class="w-full h-full flex items-center justify-center">🐱</span>
+                </button>
                 <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                        <span id="cafeTitleDisplay" class="font-extrabold text-xs sm:text-sm text-amber-200 truncate max-w-[140px] sm:max-w-[220px]">Quán Mèo Ấm Áp</span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="cafeTitleDisplay" class="font-extrabold text-xs sm:text-sm text-amber-200 truncate max-w-[125px] sm:max-w-[200px]">Quán Mèo Ấm Áp</span>
+                        <span id="hudUsernameDisplay" class="px-1.5 py-0.5 rounded-md bg-sky-500/20 border border-sky-300/30 text-[10px] font-bold text-sky-200 hidden sm:inline-block">@khach</span>
                         <span id="levelDisplay" class="px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-[10px] font-extrabold text-amber-300">Lv.1</span>
                         <span id="starRatingDisplay" class="px-1.5 py-0.5 rounded-md bg-yellow-400/20 border border-yellow-300/35 text-[10px] font-extrabold text-yellow-200">⭐ 4.7</span>
                     </div>
@@ -51,8 +54,8 @@
                 <div class="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-300/35 text-xs font-extrabold text-amber-200 flex items-center gap-1">
                     🪙 <span id="coinsDisplay">350</span>
                 </div>
-                <div class="px-2 py-1 rounded-xl bg-white/10 border border-white/15 text-xs font-extrabold text-amber-100 flex items-center gap-1">
-                    🐱 <span id="catsCountDisplay">1</span>
+                <div title="Số mèo hiện có / Giới hạn theo Level" class="px-2 py-1 rounded-xl bg-white/10 border border-white/15 text-xs font-extrabold text-amber-100 flex items-center gap-1">
+                    🐱 <span id="catsCountDisplay">1/3</span>
                 </div>
                 <button id="toggleShowCatsBtn" class="btn-press px-2 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-[10px] font-extrabold text-emerald-200">🐱 Hiện: Tất Cả</button>
                 <button id="lofiToggleBtn" class="btn-press px-2 py-1 rounded-xl bg-purple-500/20 border border-purple-400/30 text-[10px] font-extrabold text-purple-200">🎵 Lo-Fi: Tắt</button>
@@ -68,7 +71,7 @@
             <button id="openMiniGamesBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-cyan-200 whitespace-nowrap hover:bg-cyan-500/25">🎮 6 Mini-Games</button>
             <button id="openChallengesBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-orange-200 whitespace-nowrap hover:bg-orange-500/25">🎯 10 Thử Thách</button>
             <button id="openCatParkBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-lime-200 whitespace-nowrap hover:bg-lime-500/25">🌳 Công Viên Mèo</button>
-            <button id="openCommunityBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-purple-200 whitespace-nowrap hover:bg-purple-500/25">🏰 Cộng Đồng</button>
+            <button id="openCommunityBtn" class="relative btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-purple-200 whitespace-nowrap hover:bg-purple-500/25">🏰 Cộng Đồng<span id="commGiftDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 border border-white"></span></button>
             <button id="openProgressBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-yellow-200 whitespace-nowrap hover:bg-yellow-500/25">🎖️ Mốc & Catdex</button>
             <button id="openArenaBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-red-200 whitespace-nowrap hover:bg-red-500/25">⚔️ Đấu Trường</button>
             <button id="openGachaBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-pink-200 whitespace-nowrap hover:bg-pink-500/25">🥚 Gacha</button>
@@ -151,10 +154,12 @@
             <div id="chatMessages" class="h-44 overflow-y-auto space-y-1.5 pr-1"></div>
             <!-- Thanh Sticker Mèo -->
             <div id="chatStickerBar" class="hidden flex items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-black/35"></div>
-            <!-- Ô gửi tin nhắn -->
-            <form id="chatForm" class="flex items-center gap-1.5">
+            <!-- Ô gửi tin nhắn + Sticker + Gửi Hình Ảnh -->
+            <form id="chatForm" class="flex items-center gap-1">
                 <button type="button" id="chatStickerToggleBtn" class="btn-press px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm" title="Sticker Mèo">😺</button>
-                <input id="chatInput" maxlength="140" placeholder="Nhắn tin hoặc gửi sticker..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-300" />
+                <button type="button" id="chatImageBtn" class="btn-press px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm" title="Gửi hình ảnh">🖼️</button>
+                <input type="file" id="chatImageInput" accept="image/*" class="hidden" />
+                <input id="chatInput" maxlength="140" placeholder="Nhắn tin, sticker hoặc gửi ảnh..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-300" />
                 <button type="submit" class="btn-press px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">Gửi</button>
             </form>
         </div>
@@ -187,22 +192,75 @@
     <!-- MODALS -->
     <!-- ========================================== -->
 
-    <!-- 1. STARTER MODAL -->
-    <div id="starterModal" class="fixed inset-0 z-[70] bg-black/75 hidden items-center justify-center p-3">
-        <form id="starterForm" class="glass-panel rounded-3xl p-5 w-full max-w-md space-y-3 shadow-2xl">
+    <!-- 1. CỔNG TÀI KHOẢN (TẠO NICK + MẬT KHẨU + TÊN QUÁN + AVATAR / ĐĂNG NHẬP) -->
+    <div id="starterModal" class="fixed inset-0 z-[70] bg-black/80 hidden items-center justify-center p-3 overflow-y-auto">
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 w-full max-w-md space-y-3 shadow-2xl my-auto">
             <div class="text-center">
-                <div class="text-4xl">🐱☕✨</div>
-                <h2 class="text-lg font-extrabold text-amber-200 mt-1">Khai Trương Quán Cafe Mèo</h2>
-                <p class="text-xs text-amber-100/75">Đặt tên chủ quán để hiển thị chính xác trên Bản Đồ Việt Nam, Công Viên Mèo & Phòng Chat!</p>
+                <div class="text-3xl">🐱☕✨</div>
+                <h2 class="text-lg font-extrabold text-amber-200 mt-0.5">Tài Khoản Meow Brew Tycoon</h2>
+                <p class="text-[11px] text-amber-100/75">Tạo nick riêng để lưu tiến độ, chọn Avatar, kết bạn theo @user & tặng mèo!</p>
             </div>
-            <div class="space-y-2">
-                <input id="starterOwnerInput" required maxlength="24" placeholder="Tên chủ quán của bạn (VD: Minh Bảo)" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-300/35 text-xs text-white font-bold" />
-                <input id="starterCafeInput" required maxlength="28" value="Quán Mèo Ấm Áp" placeholder="Tên quán cafe mèo" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/40">
+                <button type="button" id="authTabRegBtn" class="btn-press py-1.5 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">📝 Tạo Nick Mới</button>
+                <button type="button" id="authTabLoginBtn" class="btn-press py-1.5 rounded-xl text-amber-100 font-bold text-xs hover:bg-white/10">🔑 Đăng Nhập</button>
+            </div>
+            <div id="authErrorMsg" class="hidden text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-1.5"></div>
+
+            <!-- FORM ĐĂNG KÝ TẠO NICK -->
+            <form id="starterForm" class="space-y-2.5">
+                <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-white/10">
+                    <div id="regAvatarPreview" class="w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 border-2 border-amber-200 flex items-center justify-center text-3xl overflow-hidden flex-shrink-0">🐱</div>
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[11px] font-extrabold text-amber-200">Chọn Avatar đại diện:</span>
+                            <label class="btn-press px-2 py-0.5 rounded-lg bg-sky-500/25 border border-sky-400/40 text-sky-200 text-[10px] font-extrabold cursor-pointer">
+                                📷 Tải ảnh
+                                <input type="file" id="regAvatarFile" accept="image/*" class="hidden" />
+                            </label>
+                        </div>
+                        <div id="regAvatarPresets" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="regUsernameInput" required minlength="3" maxlength="20" placeholder="Tên đăng nhập (user)" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-300/35 text-xs text-white font-bold" />
+                    <input id="regPasswordInput" type="password" required minlength="4" maxlength="32" placeholder="Mật khẩu (≥4 ký tự)" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-300/35 text-xs text-white font-bold" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="starterOwnerInput" required maxlength="24" placeholder="Tên chủ quán hiển thị" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
+                    <input id="starterCafeInput" required maxlength="28" value="Quán Mèo Ấm Áp" placeholder="Tên quán cafe mèo" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
+                </div>
                 <input id="starterCatInput" required maxlength="20" value="Mướp Vàng" placeholder="Tên bé mèo đầu tiên" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
+                <div id="starterCoatOptions" class="grid grid-cols-5 gap-1"></div>
+                <button type="submit" class="btn-press w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-amber-950 font-extrabold text-sm">🚀 Tạo Nick & Mở Cửa Quán!</button>
+            </form>
+
+            <!-- FORM ĐĂNG NHẬP -->
+            <form id="loginForm" class="hidden space-y-2.5">
+                <input id="loginUsernameInput" required maxlength="20" placeholder="Tên đăng nhập (username)" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-300/35 text-xs text-white font-bold" />
+                <input id="loginPasswordInput" type="password" required maxlength="32" placeholder="Mật khẩu" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-300/35 text-xs text-white font-bold" />
+                <button type="submit" class="btn-press w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm">🔑 Đăng Nhập Vào Quán</button>
+                <div id="savedAccountsList" class="space-y-1 max-h-32 overflow-y-auto pt-1"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL HỒ SƠ TÀI KHOẢN & ĐỔI AVATAR / ĐỔI NICK -->
+    <div id="profileModal" class="fixed inset-0 z-[65] bg-black/75 hidden items-center justify-center p-3">
+        <div class="glass-panel rounded-3xl w-full max-w-md p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-amber-200">👤 Hồ Sơ Tài Khoản & Avatar</h2>
+                <button id="closeProfileBtn" class="btn-press px-2.5 py-1 rounded-xl bg-white/10 text-amber-200 font-bold text-xs">✕ Đóng</button>
             </div>
-            <div id="starterCoatOptions" class="grid grid-cols-3 gap-1.5"></div>
-            <button type="submit" class="btn-press w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-amber-950 font-extrabold text-sm">🚀 Mở Cửa Quán Ngay!</button>
-        </form>
+            <div id="profileModalBody" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX PHÓNG TO ẢNH TRONG CHAT -->
+    <div id="chatImageLightbox" class="fixed inset-0 z-[95] bg-black/90 hidden items-center justify-center p-4 cursor-pointer">
+        <div class="relative max-w-2xl max-h-[88vh] flex flex-col items-center gap-2">
+            <img id="chatLightboxImg" src="" alt="Ảnh trong chat" class="max-w-full max-h-[80vh] rounded-2xl border-2 border-amber-300/50 shadow-2xl object-contain" />
+            <span class="text-xs font-bold text-amber-200/80">Bấm bất kỳ đâu để đóng ảnh</span>
+        </div>
     </div>
 
     <!-- 2. SHOP MODAL (317+ ITEMS) -->
@@ -558,6 +616,22 @@
         { id: 'pet_fishtank', name: 'Hồ Cá Thủy Sinh Mini', icon: '🐠', price: 620, minLevel: 3, happyBoost: 0.15, coinBonus: 0.12, desc: 'Đặt ngay góc quán giúp khách thư giãn (+12% Xu & mèo luôn vui)!' }
     ];
 
+    // GIỚI HẠN SỐ LƯỢNG MÈO THEO CÁC MỐC LEVEL
+    const CAT_LIMIT_MILESTONES = [
+        { lv: 1, maxCats: 3 },
+        { lv: 2, maxCats: 5 },
+        { lv: 3, maxCats: 8 },
+        { lv: 5, maxCats: 12 },
+        { lv: 7, maxCats: 16 },
+        { lv: 10, maxCats: 22 },
+        { lv: 15, maxCats: 30 },
+        { lv: 20, maxCats: 45 },
+        { lv: 30, maxCats: 80 }
+    ];
+
+    // BỘ AVATAR CÓ SẴN (NGOÀI TÍNH NĂNG TẢI ẢNH TỪ MÁY)
+    const AVATAR_PRESETS = ['🐱', '😸', '🦊', '🐯', '🦁', '🐼', '🐰', '👑', '🧙', '🥷', '🌸', '🚀'];
+
     // CỘT MỐC THƯỞNG LÊN LEVEL
     const LEVEL_MILESTONES = [
         { lv: 2, coins: 220, charms: 1, tickets: 2, title: 'Chủ Quán Tập Sự', desc: '+220 🪙, +1 🧿 Bùa & +2 🎟️ Vé Quay' },
@@ -881,7 +955,7 @@
 
     const NPC_DEMO_CAFES = [
         {
-            id: 'npc_cafe_kyoto', isNpc: true, ownerId: 'npc_cafe_kyoto', ownerName: 'Nghệ Nhân Sato',
+            id: 'npc_cafe_kyoto', isNpc: true, ownerId: 'npc_cafe_kyoto', username: 'sato', avatar: '🍵', ownerName: 'Nghệ Nhân Sato',
             cafeName: 'Tiệm Trà Mèo Kyoto', starterCreated: true, level: 4, ambientIdx: 0, activeBg: 'space_sakura',
             provinceId: 'vn_hanoi', lat: 21.0285, lng: 105.8542, coins: 4200, stealWins: 3, ownedTerritories: ['vn_hanoi'],
             ownedToys: ['toy_yarn', 'toy_wheel', 'toy_tower'], ownedGear: ['gear_fountain', 'gear_espresso'],
@@ -893,7 +967,7 @@
             ]
         },
         {
-            id: 'npc_cafe_cyber', isNpc: true, ownerId: 'npc_cafe_cyber', ownerName: 'Hacker Neo',
+            id: 'npc_cafe_cyber', isNpc: true, ownerId: 'npc_cafe_cyber', username: 'neo', avatar: '🤖', ownerName: 'Hacker Neo',
             cafeName: 'Cyber Cat Lounge 2099', starterCreated: true, level: 6, ambientIdx: 2, activeBg: 'space_cyberrain',
             provinceId: 'vn_hcm', lat: 10.7769, lng: 106.7009, coins: 9800, stealWins: 12, ownedTerritories: ['vn_hcm', 'vn_dongnai'],
             ownedToys: ['toy_mouse', 'toy_wheel', 'toy_tower'], ownedGear: ['gear_espresso', 'gear_spa', 'gear_autofeed'],
@@ -905,7 +979,7 @@
             ]
         },
         {
-            id: 'npc_cafe_danang', isNpc: true, ownerId: 'npc_cafe_danang', ownerName: 'Cô Chủ Nắng',
+            id: 'npc_cafe_danang', isNpc: true, ownerId: 'npc_cafe_danang', username: 'nang', avatar: '☀️', ownerName: 'Cô Chủ Nắng',
             cafeName: 'Cafe Mèo Cầu Rồng', starterCreated: true, level: 5, ambientIdx: 1, activeBg: 'space_hoian',
             provinceId: 'vn_danang', lat: 16.0544, lng: 108.2022, coins: 6400, stealWins: 5, ownedTerritories: ['vn_danang', 'vn_hoangsa'],
             ownedToys: ['toy_yarn', 'toy_box'], ownedGear: ['gear_fountain', 'gear_autoclean'],
@@ -917,7 +991,7 @@
             ]
         },
         {
-            id: 'npc_cafe_cantho', isNpc: true, ownerId: 'npc_cafe_cantho', ownerName: 'Út Miền Tây',
+            id: 'npc_cafe_cantho', isNpc: true, ownerId: 'npc_cafe_cantho', username: 'utmientay', avatar: '🌻', ownerName: 'Út Miền Tây',
             cafeName: 'Mèo Chợ Nổi Cần Thơ', starterCreated: true, level: 3, ambientIdx: 0, activeBg: 'space_garden',
             provinceId: 'vn_cantho', lat: 10.0452, lng: 105.7469, coins: 2100, stealWins: 1, ownedTerritories: ['vn_cantho'],
             ownedToys: ['toy_yarn'], ownedGear: ['gear_bowl'],
@@ -943,7 +1017,7 @@
         RARITY_CONFIG, MUTATION_TYPES, MERGE_RATES, STARTER_COATS, COLLAR_COLORS,
         DRINK_MENU, SECRET_RECIPES, FARM_CROPS, FISH_CATALOG,
         CAT_COSTUMES, RUNES_CATALOG, ANTI_THEFT_TRAPS, SUPPORT_PETS,
-        LEVEL_MILESTONES, CATDEX_MILESTONES, CAFE_EXPANSIONS, CHAT_STICKERS,
+        CAT_LIMIT_MILESTONES, AVATAR_PRESETS, LEVEL_MILESTONES, CATDEX_MILESTONES, CAFE_EXPANSIONS, CHAT_STICKERS,
         SHOP_CATALOG, DAILY_QUEST_TEMPLATES, TRAIN_COURSES, TOOL_HINTS,
         DEFAULT_FURNITURE, VIETNAM_PROVINCES, VIETNAM_MAINLAND_POLY, VIETNAM_ISLANDS,
         HOANG_SA_ISLETS, TRUONG_SA_ISLETS, NPC_DEMO_CAFES, DESIGN_THEMES
@@ -3490,14 +3564,65 @@
     }
 
     // ------------------------------------------
-    // 3. HỆ THỐNG CHAT 3 KÊNH (TOÀN SERVER / NHÓM / RIÊNG PM) + STICKER + THÔNG BÁO ĐỎ
+    // 3. HỆ THỐNG CHAT 3 KÊNH (TOÀN SERVER / NHÓM / RIÊNG PM) + STICKER + GỬI ẢNH + THÔNG BÁO ĐỎ
     // ------------------------------------------
+    const SHARED_GROUP_CHAT_KEY = 'meow_brew_shared_group_v1';
+    const SHARED_PM_CHAT_KEY = 'meow_brew_shared_pm_v1';
+
     let activeChatTab = 'global'; // 'global' | 'group' | 'pm'
     let activeGroupCode = 'MEOW-VIP';
-    let activePmTarget = null; // { id, name }
+    let activePmTarget = null; // { id, name, username }
     let unreadCounts = { global: 0, group: 0, pm: 0 };
-    let localGroupMsgs = { 'MEOW-VIP': [{ id: 'g0', sender: 'Hệ Thống 🐾', text: 'Chào mừng đến Nhóm Chat MEOW-VIP! Bạn có thể tạo hoặc nhập mã nhóm bất kỳ.', ts: Date.now() - 60000 }] };
-    let localPmMsgs = {};
+
+    function loadSharedMap(key, fallback) {
+        try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch (_) { return fallback; }
+    }
+    function saveSharedMap(key, obj) {
+        try { localStorage.setItem(key, JSON.stringify(obj)); } catch (_) {}
+    }
+
+    let localGroupMsgs = loadSharedMap(SHARED_GROUP_CHAT_KEY, {
+        'MEOW-VIP': [{ id: 'g0', sender: 'Hệ Thống 🐾', avatar: '🐾', text: 'Chào mừng đến Nhóm Chat MEOW-VIP! Bạn có thể tạo/vào mã nhóm & gửi hình ảnh!', ts: Date.now() - 60000 }]
+    });
+    let localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, {});
+
+    function renderAvatarHtml(avatar, sizeCls = 'w-5 h-5 text-xs') {
+        const av = avatar || '🐱';
+        if (typeof av === 'string' && av.startsWith('data:image')) {
+            return `<img src="${av}" alt="av" class="${sizeCls} rounded-full object-cover border border-amber-300/50 flex-shrink-0" />`;
+        }
+        return `<span class="${sizeCls} rounded-full bg-amber-500/25 border border-amber-300/40 inline-flex items-center justify-center flex-shrink-0">${G().escapeHtml(av)}</span>`;
+    }
+
+    function openImageLightbox(src) {
+        const lb = document.getElementById('chatImageLightbox');
+        const img = document.getElementById('chatLightboxImg');
+        if (!lb || !img || !src) return;
+        img.src = src;
+        lb.classList.replace('hidden', 'flex');
+    }
+
+    function compressImageFile(file, maxW = 420, quality = 0.74) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const scale = Math.min(1, maxW / Math.max(1, img.width));
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const c = document.createElement('canvas');
+                    c.width = w; c.height = h;
+                    c.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve(c.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = reject;
+                img.src = reader.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
 
     function getTotalUnread() { return unreadCounts.global + unreadCounts.group + unreadCounts.pm; }
 
@@ -3617,72 +3742,96 @@
         const box = document.getElementById('chatMessages');
         if (!box) return;
         if (!list.length) {
-            box.innerHTML = `<div class="text-center text-[11px] text-amber-200/50 py-6">Chưa có tin nhắn nào. Hãy gửi lời chào hoặc Sticker mèo nhé! 🐱</div>`;
+            box.innerHTML = `<div class="text-center text-[11px] text-amber-200/50 py-6">Chưa có tin nhắn nào. Hãy gửi lời chào, Sticker hoặc Hình Ảnh 🖼️ nhé! 🐱</div>`;
             return;
         }
         box.innerHTML = list.map((m) => {
             const mine = m.senderId === g.getMyId();
             const senderLabel = m.sender || m.senderName || 'Chủ Quán';
+            const userTag = m.username ? `<span class="text-[9px] text-amber-200/60 ml-1">@${g.escapeHtml(m.username)}</span>` : '';
+            const imgHtml = m.image ? `<img data-lightbox-img="1" src="${m.image}" alt="Ảnh chat" class="mt-1.5 max-w-full max-h-40 rounded-xl border border-amber-300/35 cursor-pointer hover:brightness-110 object-cover" />` : '';
+            const txtHtml = m.text ? `<div class="text-xs text-amber-50 mt-0.5 break-words">${m.isSticker ? `<span class="text-2xl inline-block my-0.5">${g.escapeHtml(m.text)}</span>` : g.escapeHtml(m.text)}</div>` : '';
             return `<div class="p-2 rounded-xl ${mine ? 'bg-amber-500/20 border border-amber-300/25 ml-4' : 'bg-white/5 border border-white/10 mr-4'}">
                 <div class="flex items-center justify-between gap-1 text-[10px]">
-                    <span class="font-extrabold ${mine ? 'text-amber-200' : 'text-sky-200'} truncate">${m.titleBadge || ''}${g.escapeHtml(senderLabel)}</span>
-                    <span class="text-[9px] text-amber-200/45">${new Date(m.ts || Date.now()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        ${renderAvatarHtml(m.avatar || '🐱', 'w-5 h-5 text-[11px]')}
+                        <span class="font-extrabold ${mine ? 'text-amber-200' : 'text-sky-200'} truncate">${m.titleBadge || ''}${g.escapeHtml(senderLabel)}${userTag}</span>
+                    </div>
+                    <span class="text-[9px] text-amber-200/45 whitespace-nowrap">${new Date(m.ts || Date.now()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
-                <div class="text-xs text-amber-50 mt-0.5 break-words">${m.isSticker ? `<span class="text-2xl inline-block my-0.5">${g.escapeHtml(m.text)}</span>` : g.escapeHtml(m.text)}</div>
+                ${txtHtml}${imgHtml}
             </div>`;
         }).join('');
+        box.querySelectorAll('[data-lightbox-img]').forEach((img) => img.addEventListener('click', () => openImageLightbox(img.src)));
         box.scrollTop = box.scrollHeight;
     }
 
     function renderGroupMessages() {
+        localGroupMsgs = loadSharedMap(SHARED_GROUP_CHAT_KEY, localGroupMsgs);
         const list = (G().getGroupMessages && G().getGroupMessages(activeGroupCode)) || localGroupMsgs[activeGroupCode] || [];
         renderMessageList(list);
     }
 
     function renderPmMessages() {
         if (!activePmTarget) { renderMessageList([]); return; }
+        localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
         const pairKey = [G().getMyId(), activePmTarget.id].sort().join('__');
         const list = (G().getPmMessages && G().getPmMessages(pairKey)) || localPmMsgs[pairKey] || [];
         renderMessageList(list);
     }
 
-    function sendActiveChannelMessage(text, isSticker = false) {
+    function sendActiveChannelMessage(text, isSticker = false, imageDataUrl = '') {
         const g = G(), gs = g.getState();
         const myName = (gs.ownerName && gs.ownerName.trim()) ? gs.ownerName.trim() : (gs.cafeName || 'Bạn');
         const msg = {
             id: 'm_' + Date.now(),
             senderId: g.getMyId(),
             sender: myName,
+            username: gs.username || '',
+            avatar: gs.avatar || '🐱',
             titleBadge: getPlayerTitleBadge(gs),
-            text,
-            isSticker,
+            text: text || '',
+            isSticker: !!isSticker,
+            image: imageDataUrl || '',
             ts: Date.now()
         };
 
         if (activeChatTab === 'global') {
-            g.sendGlobalChatMessage(text, isSticker, msg.titleBadge);
+            g.sendGlobalChatMessage(msg.text, msg.isSticker, msg.titleBadge, msg.image);
         } else if (activeChatTab === 'group') {
+            localGroupMsgs = loadSharedMap(SHARED_GROUP_CHAT_KEY, localGroupMsgs);
             if (!localGroupMsgs[activeGroupCode]) localGroupMsgs[activeGroupCode] = [];
             localGroupMsgs[activeGroupCode].push(msg);
+            if (localGroupMsgs[activeGroupCode].length > 40) localGroupMsgs[activeGroupCode] = localGroupMsgs[activeGroupCode].slice(-40);
+            saveSharedMap(SHARED_GROUP_CHAT_KEY, localGroupMsgs);
             g.sendGroupChatMessage && g.sendGroupChatMessage(activeGroupCode, msg);
             renderGroupMessages();
         } else if (activeChatTab === 'pm') {
             if (!activePmTarget) { g.showToast('Hãy chọn người nhận tin nhắn riêng!'); return; }
             const pairKey = [g.getMyId(), activePmTarget.id].sort().join('__');
+            localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
             if (!localPmMsgs[pairKey]) localPmMsgs[pairKey] = [];
             localPmMsgs[pairKey].push(msg);
+            if (localPmMsgs[pairKey].length > 40) localPmMsgs[pairKey] = localPmMsgs[pairKey].slice(-40);
+            saveSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
             g.sendPmChatMessage && g.sendPmChatMessage(pairKey, msg);
             renderPmMessages();
             // Nếu chat với NPC thì NPC tự trả lời đáng yêu!
             const targetCafe = (g.getPublicCafes() || []).find((c) => c.id === activePmTarget.id);
             if (targetCafe && targetCafe.isNpc) {
                 setTimeout(() => {
-                    const replies = ['Meow~ Chào bạn chủ quán! Ghé tiệm mình chơi nha 🐱☕', 'Cảm ơn bạn đã nhắn! Mèo nhà mình thích đồ chơi mới lắm ✨', 'Khi nào rảnh làm ván Đấu Trường giao lưu nhé ⚔️!'];
+                    const replies = imageDataUrl
+                        ? ['Ôi ảnh đẹp quá trời luôn! Mèo nhà mình cũng mê lắm 📸✨', 'Cảm ơn bạn đã gửi ảnh siêu dễ thương nha! 😻🖼️']
+                        : ['Meow~ Chào bạn chủ quán! Ghé tiệm mình chơi nha 🐱☕', 'Cảm ơn bạn đã nhắn! Mèo nhà mình thích đồ chơi mới lắm ✨', 'Khi nào rảnh làm ván Đấu Trường giao lưu nhé ⚔️!'];
+                    localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
+                    if (!localPmMsgs[pairKey]) localPmMsgs[pairKey] = [];
                     localPmMsgs[pairKey].push({
                         id: 'npc_' + Date.now(), senderId: targetCafe.id, sender: activePmTarget.name,
+                        username: targetCafe.username || '', avatar: targetCafe.avatar || '🐱',
                         titleBadge: getPlayerTitleBadge(targetCafe),
                         text: replies[Math.floor(Math.random() * replies.length)], ts: Date.now()
                     });
+                    saveSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
                     notifyIncomingMessage('pm', activePmTarget.name, 'Đã trả lời tin nhắn riêng của bạn!');
                     if (activeChatTab === 'pm') renderPmMessages();
                 }, 900);
@@ -3902,6 +4051,7 @@
         body.querySelectorAll('[data-buy-mk]').forEach((b) => b.addEventListener('click', () => {
             const item = NPC_MARKET_LISTINGS.find((x) => x.id === b.dataset.buyMk);
             if (!item) return;
+            if (item.type === 'cat' && g.canAddCat && !g.canAddCat(true)) return;
             if (gs.coins < item.price) { g.showToast(`Cần ${item.price} 🪙 để mua!`); return; }
             gs.coins -= item.price;
             if (!gs.boughtMarketIds) gs.boughtMarketIds = [];
@@ -3917,16 +4067,96 @@
         }));
     }
 
+    let friendSearchQuery = '';
+    let giftCatTarget = null; // { id, name, username, isNpc }
+
     function renderFriendsTab(body, g, gs) {
         const friends = gs.friends || [];
         const allOthers = (g.getPublicCafes() || []).filter((c) => c.id !== g.getMyId());
         const today = new Date().toISOString().slice(0, 10);
         const gifted = (gs.giftedTodayDate === today) ? (gs.giftedTodayIds || []) : [];
+        const pendingGifts = g.getMyPendingCatGifts ? g.getMyPendingCatGifts() : [];
+        const myCats = g.getCats();
+
+        // Kết quả tìm kiếm theo @username hoặc tên chủ quán
+        const cleanQ = friendSearchQuery.trim().replace(/^@/, '').toLowerCase();
+        const searchHits = cleanQ ? allOthers.filter((c) =>
+            (c.username || '').toLowerCase().includes(cleanQ) ||
+            (c.ownerName || '').toLowerCase().includes(cleanQ) ||
+            (c.cafeName || '').toLowerCase().includes(cleanQ)
+        ) : [];
 
         body.innerHTML = `
             <div class="space-y-3">
+                <!-- HỘP QUÀ MÈO CHỜ NHẬN -->
+                ${pendingGifts.length ? `
+                <div class="p-3 rounded-2xl bg-gradient-to-r from-pink-950/80 to-amber-950/75 border border-pink-400/50 space-y-2">
+                    <div class="text-xs font-extrabold text-pink-200">📬 Hộp Quà Mèo Bạn Bè Gửi Tặng (${pendingGifts.length}):</div>
+                    ${pendingGifts.map((gf) => `
+                        <div class="p-2.5 rounded-xl bg-black/35 border border-pink-300/30 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                ${renderAvatarHtml(gf.fromAvatar || '🎁', 'w-8 h-8 text-base')}
+                                <div class="min-w-0">
+                                    <div class="text-xs font-extrabold text-amber-100">🐱 ${g.escapeHtml(gf.cat?.name || 'Mèo Quà Tặng')} (★${gf.cat?.tier || 1} • ${gf.cat?.rarity || 'common'})</div>
+                                    <div class="text-[10px] text-pink-200/85">Từ: <b>${g.escapeHtml(gf.fromName)}</b> ${gf.fromUsername ? `(@${g.escapeHtml(gf.fromUsername)})` : ''} ${gf.note ? `• "${g.escapeHtml(gf.note)}"` : ''}</div>
+                                </div>
+                            </div>
+                            <button data-claim-cat-gift="${gf.id}" class="btn-press px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-400 to-amber-400 text-slate-950 font-extrabold text-xs">🎉 Nhận Mèo</button>
+                        </div>
+                    `).join('')}
+                </div>` : ''}
+
+                <!-- FORM TẶNG MÈO CHO BẠN -->
+                ${giftCatTarget ? `
+                <div class="p-3 rounded-2xl bg-gradient-to-br from-amber-950/85 to-rose-950/75 border border-amber-300/50 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-xs font-extrabold text-amber-200">🎁 Tặng Mèo cho ${g.escapeHtml(giftCatTarget.name)} ${giftCatTarget.username ? `(@${g.escapeHtml(giftCatTarget.username)})` : ''}</div>
+                        <button id="cancelGiftCatBtn" class="btn-press px-2 py-0.5 rounded bg-white/10 text-xs text-amber-200">✕ Hủy</button>
+                    </div>
+                    ${myCats.length <= 1 ? `<div class="text-xs text-rose-300">⚠️ Bạn cần có ít nhất 2 chú mèo để giữ lại 1 bé trông quán trước khi tặng!</div>` : `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <select id="giftCatSelect" class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-amber-300/35 text-xs text-white font-bold">
+                            ${myCats.map((c, i) => `<option value="${i}">🐱 ${g.escapeHtml(c.name)} (★${c.tier || 1} • ${c.rarity})</option>`).join('')}
+                        </select>
+                        <input id="giftCatNoteInput" maxlength="60" placeholder="Lời nhắn tặng bạn (tùy chọn)..." class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
+                    </div>
+                    <button id="confirmGiftCatBtn" class="btn-press w-full py-2 rounded-xl bg-gradient-to-r from-pink-500 to-amber-400 text-slate-950 font-extrabold text-xs">💝 Xác Nhận Gửi Tặng Mèo</button>
+                    `}
+                </div>` : ''}
+
+                <!-- TÌM BẠN THEO @USERNAME -->
+                <div class="p-3 rounded-2xl bg-sky-950/55 border border-sky-400/35 space-y-2">
+                    <div class="text-xs font-extrabold text-sky-200">🔍 Tìm Bạn Theo Username (VD: sato, neo, nang hoặc @user bạn bè):</div>
+                    <div class="flex gap-1.5">
+                        <input id="friendSearchInput" value="${g.escapeHtml(friendSearchQuery)}" placeholder="Nhập username (không cần @)..." class="flex-1 px-3 py-1.5 rounded-xl bg-black/45 border border-sky-300/35 text-xs text-white font-bold" />
+                        <button id="friendSearchBtn" class="btn-press px-3.5 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-extrabold text-xs">🔍 Tìm</button>
+                    </div>
+                    ${cleanQ ? (searchHits.length ? `
+                        <div class="space-y-1.5 max-h-36 overflow-y-auto pt-1">
+                            ${searchHits.map((c) => {
+                                const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Chủ Quán');
+                                const isFr = friends.includes(c.id);
+                                return `<div class="p-2 rounded-xl bg-black/35 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        ${renderAvatarHtml(c.avatar || '🐱', 'w-7 h-7 text-sm')}
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-extrabold text-amber-100 truncate">${g.escapeHtml(nm)} <span class="text-sky-300">@${g.escapeHtml(c.username || c.id.slice(0, 8))}</span></div>
+                                            <div class="text-[10px] text-amber-200/70 truncate">☕ ${g.escapeHtml(c.cafeName || '')} • Lv.${c.level || 1} • 🐱 ${(c.cats || []).length}</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex gap-1">
+                                        ${isFr ? '<span class="px-2 py-1 rounded-lg bg-pink-500/20 text-pink-200 text-[10px] font-bold">💖 Bạn</span>' : `<button data-add-fr="${c.id}" data-add-name="${g.escapeHtml(nm)}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-extrabold">+ Kết Bạn</button>`}
+                                        <button data-open-gift-cat="${c.id}" class="btn-press px-2 py-1 rounded-lg bg-pink-500/30 text-pink-100 text-[10px] font-extrabold">🎁 Tặng Mèo</button>
+                                        <button data-pm-fr="${c.id}" data-pm-name="${g.escapeHtml(nm)}" class="btn-press px-2 py-1 rounded-lg bg-sky-500/25 text-sky-100 text-[10px] font-bold">💌</button>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    ` : `<div class="text-[11px] text-rose-300">Không tìm thấy chủ quán nào khớp với "@${g.escapeHtml(cleanQ)}". Hãy kiểm tra lại username!</div>`) : ''}
+                </div>
+
                 <div class="p-3 rounded-2xl bg-emerald-950/50 border border-emerald-400/30 text-xs text-emerald-100">
-                    🤝 <b>Mượn Mèo Đánh Boss & Leo Tháp:</b> Bấm <b>"Mượn Mèo"</b> ở bất kỳ người bạn nào để cộng thẳng chiến lực chú mèo mạnh nhất của họ vào đội hình Leo Tháp 50 Tầng & Boss Thế Giới!
+                    🤝 <b>Mượn Mèo & Tặng Mèo:</b> Bấm <b>"🎁 Tặng Mèo"</b> để gửi mèo sang quán bạn bè, hoặc <b>"⚔️ Mượn Mèo"</b> để hỗ trợ Leo Tháp 50 Tầng & Boss Thế Giới!
                     ${gs.borrowedFriendName ? `<div class="mt-1 text-amber-300 font-extrabold">⚔️ Đang mượn mèo của: ${g.escapeHtml(gs.borrowedFriendName)} (+${gs.borrowedFriendPower || 0} ⚔️)</div>` : ''}
                 </div>
 
@@ -3941,31 +4171,65 @@
                         const isBorrowed = gs.borrowedFriendId === fid;
                         const sentGift = gifted.includes(fid);
                         return `<div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <div class="text-xs font-extrabold text-amber-100">${g.escapeHtml(nm)} <span class="text-amber-300">Lv.${c.level || 1}</span></div>
-                                <div class="text-[10px] text-amber-200/70">🐱 Mèo mạnh nhất: ${bestCat ? g.escapeHtml(bestCat.name) : 'Mèo Nhà'} (⚔️ ${bestPwr})</div>
+                            <div class="flex items-center gap-2 min-w-0">
+                                ${renderAvatarHtml(c.avatar || '🐱', 'w-8 h-8 text-base')}
+                                <div class="min-w-0">
+                                    <div class="text-xs font-extrabold text-amber-100 truncate">${g.escapeHtml(nm)} <span class="text-sky-300 text-[10px]">@${g.escapeHtml(c.username || 'user')}</span> <span class="text-amber-300">Lv.${c.level || 1}</span></div>
+                                    <div class="text-[10px] text-amber-200/70">🐱 Mèo mạnh nhất: ${bestCat ? g.escapeHtml(bestCat.name) : 'Mèo Nhà'} (⚔️ ${bestPwr})</div>
+                                </div>
                             </div>
-                            <div class="flex gap-1.5">
-                                <button data-gift-fr="${fid}" ${sentGift ? 'disabled' : ''} class="btn-press px-2.5 py-1 rounded-lg bg-amber-500/25 text-amber-200 text-[10px] font-bold disabled:opacity-40">${sentGift ? '✅ Đã Tặng' : '🎁 Tặng (+50🪙)'}</button>
-                                <button data-borrow-fr="${fid}" data-borrow-name="${g.escapeHtml(nm)}" data-borrow-pwr="${bestPwr}" class="btn-press px-2.5 py-1 rounded-lg ${isBorrowed ? 'bg-emerald-500 text-slate-950' : 'bg-sky-500/25 text-sky-100'} text-[10px] font-extrabold">${isBorrowed ? '⚔️ Đang Mượn' : '⚔️ Mượn Mèo'}</button>
-                                <button data-pm-fr="${fid}" data-pm-name="${g.escapeHtml(nm)}" class="btn-press px-2 py-1 rounded-lg bg-pink-500/25 text-pink-100 text-[10px] font-bold">💌</button>
+                            <div class="flex flex-wrap gap-1">
+                                <button data-open-gift-cat="${fid}" class="btn-press px-2.5 py-1 rounded-lg bg-pink-500/30 border border-pink-400/40 text-pink-100 text-[10px] font-extrabold">🎁 Tặng Mèo</button>
+                                <button data-gift-fr="${fid}" ${sentGift ? 'disabled' : ''} class="btn-press px-2 py-1 rounded-lg bg-amber-500/25 text-amber-200 text-[10px] font-bold disabled:opacity-40">${sentGift ? '✅ Xu' : '🪙 +50'}</button>
+                                <button data-borrow-fr="${fid}" data-borrow-name="${g.escapeHtml(nm)}" data-borrow-pwr="${bestPwr}" class="btn-press px-2 py-1 rounded-lg ${isBorrowed ? 'bg-emerald-500 text-slate-950' : 'bg-sky-500/25 text-sky-100'} text-[10px] font-extrabold">${isBorrowed ? '⚔️ Đang Mượn' : '⚔️ Mượn'}</button>
+                                <button data-pm-fr="${fid}" data-pm-name="${g.escapeHtml(nm)}" class="btn-press px-2 py-1 rounded-lg bg-purple-500/25 text-purple-100 text-[10px] font-bold">💌</button>
                             </div>
                         </div>`;
-                    }).join('') : '<div class="text-xs text-amber-200/60">Chưa có bạn bè. Kết bạn nhanh bên dưới nhé!</div>'}
+                    }).join('') : '<div class="text-xs text-amber-200/60">Chưa có bạn bè. Nhập @username ở trên để tìm và kết bạn nhé!</div>'}
                 </div>
 
                 <div class="text-xs font-extrabold text-amber-200 mt-2">🌟 Gợi Ý Kết Bạn Online:</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto">
                     ${allOthers.filter((c) => !friends.includes(c.id)).slice(0, 12).map((c) => {
                         const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Chủ Quán');
                         return `<div class="p-2 rounded-xl bg-black/30 flex items-center justify-between gap-2 text-xs">
-                            <span class="truncate font-bold text-amber-100">${g.escapeHtml(nm)}</span>
-                            <button data-add-fr="${c.id}" data-add-name="${g.escapeHtml(nm)}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-200 text-[10px] font-bold">+ Kết Bạn</button>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                ${renderAvatarHtml(c.avatar || '🐱', 'w-6 h-6 text-xs')}
+                                <span class="truncate font-bold text-amber-100">${g.escapeHtml(nm)} <span class="text-[10px] text-sky-300">@${g.escapeHtml(c.username || 'user')}</span></span>
+                            </div>
+                            <button data-add-fr="${c.id}" data-add-name="${g.escapeHtml(nm)}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-200 text-[10px] font-bold whitespace-nowrap">+ Kết Bạn</button>
                         </div>`;
                     }).join('')}
                 </div>
             </div>
         `;
+
+        const doSearch = () => {
+            friendSearchQuery = document.getElementById('friendSearchInput')?.value || '';
+            renderCommunityModal();
+        };
+        document.getElementById('friendSearchBtn')?.addEventListener('click', doSearch);
+        document.getElementById('friendSearchInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+
+        body.querySelectorAll('[data-open-gift-cat]').forEach((b) => b.addEventListener('click', () => {
+            const target = allOthers.find((x) => x.id === b.dataset.openGiftCat);
+            if (!target) return;
+            giftCatTarget = { id: target.id, name: (target.ownerName || target.cafeName), username: target.username || '', isNpc: !!target.isNpc };
+            renderCommunityModal();
+        }));
+        document.getElementById('cancelGiftCatBtn')?.addEventListener('click', () => { giftCatTarget = null; renderCommunityModal(); });
+        document.getElementById('confirmGiftCatBtn')?.addEventListener('click', () => {
+            if (!giftCatTarget || myCats.length <= 1) return;
+            const idx = parseInt(document.getElementById('giftCatSelect')?.value || '0', 10);
+            const note = (document.getElementById('giftCatNoteInput')?.value || '').trim();
+            if (g.sendCatGiftToUser && g.sendCatGiftToUser(giftCatTarget, idx, note)) {
+                giftCatTarget = null;
+                renderCommunityModal();
+            }
+        });
+        body.querySelectorAll('[data-claim-cat-gift]').forEach((b) => b.addEventListener('click', () => {
+            if (g.claimCatGift && g.claimCatGift(b.dataset.claimCatGift)) renderCommunityModal();
+        }));
 
         body.querySelectorAll('[data-add-fr]').forEach((b) => b.addEventListener('click', () => {
             addFriend(b.dataset.addFr, b.dataset.addName);
@@ -4078,11 +4342,34 @@
             if (!bar.innerHTML.trim()) renderStickerPicker();
             bar.classList.toggle('hidden');
         });
+        document.getElementById('chatImageBtn')?.addEventListener('click', () => {
+            document.getElementById('chatImageInput')?.click();
+        });
+        document.getElementById('chatImageInput')?.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            try {
+                const dataUrl = await compressImageFile(file, 420, 0.74);
+                const cap = (document.getElementById('chatInput')?.value || '').trim();
+                if (document.getElementById('chatInput')) document.getElementById('chatInput').value = '';
+                sendActiveChannelMessage(cap, false, dataUrl);
+                G().showToast('🖼️ Đã gửi hình ảnh vào khung chat!');
+            } catch (_) {
+                G().showToast('Không đọc được file ảnh này!');
+            }
+        });
+        document.getElementById('chatImageLightbox')?.addEventListener('click', () => {
+            document.getElementById('chatImageLightbox')?.classList.replace('flex', 'hidden');
+        });
         document.getElementById('closeCommBtn')?.addEventListener('click', closeCommunityModal);
     }
 
     global.MB_SOCIAL = {
         getPlayerTitleBadge,
+        renderAvatarHtml,
+        openImageLightbox,
+        compressImageFile,
         openCatParkModal,
         closeCatParkModal,
         openCommunityModal,
@@ -4090,6 +4377,7 @@
         openPrivateChatWith,
         switchChatTab,
         renderChatChannelUI,
+        renderMessageList,
         renderGroupMessages,
         renderPmMessages,
         sendActiveChannelMessage,
@@ -4613,20 +4901,40 @@
 
     function renderMilestonesTab(body, g, gs) {
         const claimed = gs.claimedMilestones || [];
-        body.innerHTML = `<div class="space-y-2">${D().LEVEL_MILESTONES.map((m) => {
+        const curLv = gs.level || 1;
+        const maxCats = g.getMaxCatsForLevel ? g.getMaxCatsForLevel(curLv) : 3;
+        const nextCap = g.getNextCatLimitMilestone ? g.getNextCatLimitMilestone(curLv) : null;
+        const catCount = g.getCats().length;
+
+        body.innerHTML = `<div class="space-y-3">
+            <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-950/70 to-orange-950/60 border border-amber-400/35 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-extrabold text-amber-200">🐾 Mốc Giới Hạn Số Mèo Theo Level</div>
+                        <div class="text-[11px] text-amber-100/80">Hiện tại (Lv.${curLv}): <b class="text-emerald-300">${catCount} / ${maxCats} mèo</b>${nextCap ? ` • Lên <b>Lv.${nextCap.lv}</b> mở tới <b>${nextCap.maxCats} mèo</b>!` : ' • Đã đạt giới hạn tối đa!'}</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                    ${(D().CAT_LIMIT_MILESTONES || []).map((cm) => `
+                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${curLv >= cm.lv ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40' : 'bg-black/35 text-amber-200/55 border border-white/10'}">Lv.${cm.lv}: ${cm.maxCats}🐱</span>
+                    `).join('')}
+                </div>
+            </div>
+            <div class="space-y-2">${D().LEVEL_MILESTONES.map((m) => {
             const targetLv = m.lv;
-            const done = (gs.level || 1) >= targetLv;
+            const done = curLv >= targetLv;
             const got = claimed.includes(targetLv);
+            const capAtLv = (D().CAT_LIMIT_MILESTONES || []).find((x) => x.lv === targetLv);
             return `<div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${got ? 'bg-white/5 border-white/10 opacity-70' : done ? 'bg-emerald-500/15 border-emerald-400/45' : 'bg-white/5 border-white/10'}">
                 <div>
-                    <div class="text-xs font-extrabold text-amber-100">🎖️ Cấp ${targetLv} — ${m.title}</div>
+                    <div class="text-xs font-extrabold text-amber-100">🎖️ Cấp ${targetLv} — ${m.title} ${capAtLv ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 text-[10px]">Mở ${capAtLv.maxCats} 🐱</span>` : ''}</div>
                     <div class="text-[11px] text-amber-200/80">${m.desc}</div>
                 </div>
                 <button data-claim-ms="${targetLv}" ${!done || got ? 'disabled' : ''} class="btn-press px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap ${got ? 'bg-white/10 text-emerald-300' : done ? 'bg-amber-400 text-amber-950' : 'bg-white/10 text-amber-200/40'}">
                     ${got ? '✅ Đã Nhận' : done ? '🎁 Nhận Ngay' : `Cần Lv.${targetLv}`}
                 </button>
             </div>`;
-        }).join('')}</div>`;
+        }).join('')}</div></div>`;
 
         body.querySelectorAll('[data-claim-ms]').forEach((b) => b.addEventListener('click', () => {
             const lv = parseInt(b.dataset.claimMs, 10);
@@ -4863,6 +5171,8 @@
 
     function defaultGameState() {
         return {
+            username: '',
+            avatar: '🐱',
             ownerName: '',
             cafeName: 'Quán Mèo Ấm Áp',
             starterCreated: false,
@@ -5105,6 +5415,32 @@
         };
     }
 
+    // ------------------------------------------
+    // 3B. GIỚI HẠN MÈO THEO MỐC LEVEL
+    // ------------------------------------------
+    function getMaxCatsForLevel(lv = gameState.level || 1) {
+        const list = D().CAT_LIMIT_MILESTONES || [{ lv: 1, maxCats: 3 }];
+        let maxC = list[0].maxCats;
+        list.forEach((m) => { if (lv >= m.lv) maxC = m.maxCats; });
+        return maxC;
+    }
+    function getNextCatLimitMilestone(lv = gameState.level || 1) {
+        const list = D().CAT_LIMIT_MILESTONES || [];
+        return list.find((m) => m.lv > lv) || null;
+    }
+    function canAddCat(showWarning = true) {
+        const lv = gameState.level || 1;
+        const maxC = getMaxCatsForLevel(lv);
+        if (myCats.length >= maxC) {
+            if (showWarning) {
+                const nxt = getNextCatLimitMilestone(lv);
+                showToast(`🐾 Đã đạt giới hạn ${myCats.length}/${maxC} mèo (Lv.${lv})! ${nxt ? `Lên Lv.${nxt.lv} mở tới ${nxt.maxCats} mèo, ` : ''}hãy Hợp Nhất hoặc Tặng Mèo cho bạn bè!`);
+            }
+            return false;
+        }
+        return true;
+    }
+
     function recordBreed(breedId) {
         if (!breedId) return;
         if (!gameState.discoveredBreeds) gameState.discoveredBreeds = [];
@@ -5137,6 +5473,11 @@
     }
 
     function grantCatFromProfile(profile, source = 'gift') {
+        if (!canAddCat(false)) {
+            addExpAndCoins(180, 30);
+            showToast(`🐾 Đã đầy giới hạn ${myCats.length}/${getMaxCatsForLevel()} mèo (Lv.${gameState.level || 1})! Quy đổi mèo mới thành +180 🪙!`);
+            return null;
+        }
         const c = spawnCustomCat({
             breedId: profile.breedId || profile.id || 'cat_orange',
             name: profile.name || 'Mèo May Mắn',
@@ -5246,30 +5587,173 @@
     }
 
     // ------------------------------------------
-    // 5. LOCALSTORAGE + SCALABLE FIRESTORE SYNC (10,000+ PLAYERS)
+    // 5. TÀI KHOẢN (USER/PASS/AVATAR), HỘP QUÀ MÈO & LOCALSTORAGE + SCALABLE FIRESTORE SYNC
     // ------------------------------------------
+    const ACCOUNTS_INDEX_KEY = 'meow_brew_accounts_v1';
+    const ACTIVE_ACCOUNT_KEY = 'meow_brew_active_acc_v1';
+    const GIFT_INBOX_KEY = 'meow_brew_gift_inbox_v1';
+    const SHARED_GLOBAL_CHAT_KEY = 'meow_brew_shared_global_v1';
+
+    function normalizeUsername(u) {
+        return String(u || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
+    }
+    function hashPassword(pwd, salt) {
+        const str = `${salt}::${pwd}::mb_salt_2026`;
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return 'h_' + (h >>> 0).toString(16);
+    }
+    function getAccountsIndex() {
+        try { const r = localStorage.getItem(ACCOUNTS_INDEX_KEY); return r ? JSON.parse(r) : {}; } catch (_) { return {}; }
+    }
+    function saveAccountsIndex(idx) {
+        try { localStorage.setItem(ACCOUNTS_INDEX_KEY, JSON.stringify(idx)); } catch (_) {}
+    }
+    function getSaveKeyForCurrentUser() {
+        return gameState.username ? `meow_brew_save_acc_${gameState.username}` : LOCAL_SAVE_KEY;
+    }
+
+    function syncAccountIndexMeta() {
+        if (!gameState.username) return;
+        const idx = getAccountsIndex();
+        const prev = idx[gameState.username] || {};
+        idx[gameState.username] = {
+            ...prev,
+            username: gameState.username,
+            userId: myUserId,
+            ownerName: gameState.ownerName || gameState.username,
+            cafeName: gameState.cafeName || 'Quán Mèo Ấm Áp',
+            avatar: gameState.avatar || '🐱',
+            level: gameState.level || 1,
+            coins: Math.floor(gameState.coins || 0),
+            provinceId: gameState.provinceId || 'vn_hanoi',
+            lat: gameState.lat || 21.0285,
+            lng: gameState.lng || 105.8542,
+            ownedTerritories: gameState.ownedTerritories || ['vn_hanoi'],
+            cats: myCats.slice(0, 8).map(serializeCat),
+            updatedAt: Date.now()
+        };
+        saveAccountsIndex(idx);
+    }
+
+    // Hộp Quà Tặng Mèo giữa các người chơi
+    function loadGiftInboxMap() {
+        try { const r = localStorage.getItem(GIFT_INBOX_KEY); return r ? JSON.parse(r) : {}; } catch (_) { return {}; }
+    }
+    function saveGiftInboxMap(m) {
+        try { localStorage.setItem(GIFT_INBOX_KEY, JSON.stringify(m)); } catch (_) {}
+    }
+    function getMyGiftInboxKey() {
+        return gameState.username ? `u_${gameState.username}` : myUserId;
+    }
+    function getMyPendingCatGifts() {
+        const map = loadGiftInboxMap();
+        const byUser = gameState.username ? (map[`u_${gameState.username}`] || []) : [];
+        const byId = map[myUserId] || [];
+        const merged = [...byUser];
+        byId.forEach((g) => { if (!merged.some((x) => x.id === g.id)) merged.push(g); });
+        return merged;
+    }
+    function updateGiftDotUI() {
+        const cnt = getMyPendingCatGifts().length;
+        document.getElementById('commGiftDot')?.classList.toggle('hidden', cnt <= 0);
+    }
+    function sendCatGiftToUser(target, catIdx, note = '') {
+        if (myCats.length <= 1) { showToast('Bạn cần giữ lại ít nhất 1 chú mèo trông quán!'); return false; }
+        const cat = myCats[catIdx];
+        if (!cat) return false;
+        const catData = serializeCat(cat);
+        myCats.splice(catIdx, 1);
+        if (selectedCatId === cat.id) selectedCatId = myCats[0]?.id || null;
+
+        if (target.isNpc) {
+            gameState.spinTickets = (gameState.spinTickets || 0) + 1;
+            addExpAndCoins(120, 35);
+            playLevelUpSound();
+            showToast(`🎁 Đã tặng ${catData.name} cho ${target.name}! Bạn nhận quà tri ân +120 🪙 & +1 🎟️!`);
+            addActivityLog(`🎁 Tặng bé ${catData.name} cho ${target.name} (+120 🪙 tri ân).`);
+        } else {
+            const giftObj = {
+                id: 'gf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                fromId: myUserId,
+                fromUsername: gameState.username || '',
+                fromName: gameState.ownerName || gameState.cafeName || 'Bạn bè',
+                fromAvatar: gameState.avatar || '🐱',
+                cat: catData,
+                note: note || '',
+                ts: Date.now()
+            };
+            const map = loadGiftInboxMap();
+            const key = target.username ? `u_${normalizeUsername(target.username)}` : target.id;
+            if (!map[key]) map[key] = [];
+            map[key].push(giftObj);
+            saveGiftInboxMap(map);
+            // Đồng bộ Firestore nếu có Firebase
+            if (fbReady && fbDb && fbMod) {
+                try { const { doc, setDoc } = fbMod; setDoc(doc(fbDb, 'publicCafes', target.id, 'giftInbox', giftObj.id), giftObj); } catch (_) {}
+            }
+            playLevelUpSound();
+            showToast(`💝 Đã gửi tặng bé ${catData.name} tới hộp quà của ${target.name}${target.username ? ` (@${target.username})` : ''}!`);
+            addActivityLog(`💝 Đã gửi tặng mèo ${catData.name} cho ${target.name}.`);
+        }
+        updateHUD(); updateStatusCard(); saveGameOnline(true);
+        return true;
+    }
+    function claimCatGift(giftId) {
+        if (!canAddCat(true)) return false;
+        const map = loadGiftInboxMap();
+        let found = null;
+        [getMyGiftInboxKey(), myUserId].forEach((k) => {
+            if (!map[k]) return;
+            const idx = map[k].findIndex((x) => x.id === giftId);
+            if (idx >= 0) { found = map[k].splice(idx, 1)[0]; }
+        });
+        if (!found) return false;
+        saveGiftInboxMap(map);
+        const newCat = spawnCustomCat({ ...found.cat, id: 'cat_' + Math.random().toString(36).slice(2, 9) });
+        playLevelUpSound();
+        showToast(`🎉 Đã nhận bé mèo ${newCat.name} do ${found.fromName} gửi tặng!`);
+        addActivityLog(`🎁 Nhận bé mèo ${newCat.name} từ ${found.fromName}${found.fromUsername ? ` (@${found.fromUsername})` : ''}!`);
+        updateGiftDotUI(); updateHUD(); updateStatusCard(); saveGameOnline(true);
+        return true;
+    }
+
     function saveLocal() {
         try {
             gameState.lastSavedAt = Date.now();
             const payload = { userId: myUserId, state: gameState, cats: myCats.map(serializeCat) };
-            localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(payload));
+            const key = getSaveKeyForCurrentUser();
+            localStorage.setItem(key, JSON.stringify(payload));
+            if (gameState.username) {
+                localStorage.setItem(ACTIVE_ACCOUNT_KEY, gameState.username);
+                syncAccountIndexMeta();
+            } else {
+                localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(payload));
+            }
         } catch (_) {}
     }
 
-    function loadLocal() {
+    function loadAccountByUsername(uname) {
+        const clean = normalizeUsername(uname);
+        const key = clean ? `meow_brew_save_acc_${clean}` : LOCAL_SAVE_KEY;
         try {
-            const raw = localStorage.getItem(LOCAL_SAVE_KEY);
+            const raw = localStorage.getItem(key) || (!clean ? localStorage.getItem(LOCAL_SAVE_KEY) : null);
             if (!raw) return false;
             const parsed = JSON.parse(raw);
             if (parsed.userId) myUserId = parsed.userId;
             if (parsed.state) gameState = { ...defaultGameState(), ...parsed.state };
+            if (clean && !gameState.username) gameState.username = clean;
             if (!Array.isArray(gameState.placedItems)) gameState.placedItems = [...(gameState.ownedToys || []), ...(gameState.ownedGear || [])].slice(0, 12);
-            if (Array.isArray(parsed.cats) && parsed.cats.length) {
-                myCats = parsed.cats.map(hydrateCatRuntime);
-                selectedCatId = myCats[0].id;
-            }
+            myCats = (Array.isArray(parsed.cats) && parsed.cats.length) ? parsed.cats.map(hydrateCatRuntime) : [];
+            selectedCatId = myCats[0]?.id || null;
             return true;
         } catch (_) { return false; }
+    }
+
+    function loadLocal() {
+        const activeUser = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+        if (activeUser && loadAccountByUsername(activeUser)) return true;
+        return loadAccountByUsername('');
     }
 
     function processAfkEarnings() {
@@ -5301,6 +5785,8 @@
                 await setDoc(doc(fbDb, 'publicCafes', myUserId), {
                     id: myUserId,
                     ownerId: myUserId,
+                    username: gameState.username || '',
+                    avatar: gameState.avatar || '🐱',
                     ownerName: cleanName,
                     cafeName: gameState.cafeName || 'Quán Mèo Ấm Áp',
                     guildTag: gameState.guildTag || '',
@@ -5414,6 +5900,20 @@
     function mergePublicCafes(cloudList) {
         const map = new Map();
         D().NPC_DEMO_CAFES.forEach((c) => map.set(c.id, c));
+        // Gộp thêm toàn bộ tài khoản đã tạo trên máy để tìm bạn @username, PM & tặng mèo thật!
+        const accIdx = getAccountsIndex();
+        Object.values(accIdx).forEach((acc) => {
+            if (!acc || !acc.userId) return;
+            map.set(acc.userId, {
+                id: acc.userId, ownerId: acc.userId, isNpc: false,
+                username: acc.username, avatar: acc.avatar || '🐱',
+                ownerName: acc.ownerName || acc.username, cafeName: acc.cafeName || 'Quán Mèo',
+                level: acc.level || 1, coins: acc.coins || 350,
+                provinceId: acc.provinceId || 'vn_hanoi', lat: acc.lat || 21.0285, lng: acc.lng || 105.8542,
+                ownedTerritories: acc.ownedTerritories || ['vn_hanoi'],
+                cats: acc.cats || [], updatedAt: acc.updatedAt || Date.now()
+            });
+        });
         (cloudList || []).forEach((c) => { if (c && c.id) map.set(c.id, c); });
         publicCafes = Array.from(map.values());
         refreshOnlineUI();
@@ -6187,6 +6687,7 @@
     function buyShopItem(tab, id) {
         const item = (D().SHOP_CATALOG[tab] || []).find((x) => x.id === id);
         if (!item) return;
+        if (tab === 'cats' && !canAddCat(true)) return;
         if (gameState.coins < item.price) { showToast(`Cần ${item.price} 🪙 để mua ${item.name}!`); return; }
         gameState.coins -= item.price;
 
@@ -6259,6 +6760,7 @@
         document.getElementById('gachaModal').classList.replace('hidden', 'flex');
     }
     function rollGacha(isPremium = false) {
+        if (!canAddCat(true)) return;
         const cost = isPremium ? 450 : 180;
         if (gameState.coins < cost) { showToast(`Cần ${cost} 🪙 để quay Gacha!`); return; }
         gameState.coins -= cost;
@@ -6480,46 +6982,64 @@
         box.querySelectorAll('[data-on-pm]').forEach((b) => b.addEventListener('click', () => { document.getElementById('allOnlineModal').classList.replace('flex', 'hidden'); global.MB_SOCIAL && global.MB_SOCIAL.openPrivateChatWith(b.dataset.onPm, b.dataset.onNm); }));
     }
 
-    // Global Chat render & send
+    // Global Chat render & send (hỗ trợ Avatar + Hình Ảnh + Lưu chung local cho nhiều nick)
+    function loadLocalGlobalChat() {
+        try { const r = localStorage.getItem(SHARED_GLOBAL_CHAT_KEY); return r ? JSON.parse(r) : []; } catch (_) { return []; }
+    }
     function renderGlobalChatMessages() {
-        const box = document.getElementById('chatMessages');
-        if (!box) return;
-        const list = globalChatMsgs.length ? globalChatMsgs : [{ id: 'w0', sender: 'Hệ Thống 🐾', text: 'Chào mừng đến Phòng Chat Toàn Server! Hỗ trợ 10.000+ người chơi, chat Nhóm, chat Riêng & Sticker Mèo!', ts: Date.now() }];
-        box.innerHTML = list.map((m) => {
-            const mine = m.senderId === myUserId;
-            return `<div class="p-2 rounded-xl ${mine ? 'bg-amber-500/20 border border-amber-300/25 ml-4' : 'bg-white/5 border border-white/10 mr-4'}">
-                <div class="flex items-center justify-between gap-1 text-[10px]">
-                    <span class="font-extrabold ${mine ? 'text-amber-200' : 'text-sky-200'} truncate">${m.titleBadge || ''}${escapeHtml(m.sender || m.senderName || 'Chủ Quán')}</span>
-                    <span class="text-[9px] text-amber-200/45">${new Date(m.ts || Date.now()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
-                </div>
-                <div class="text-xs text-amber-50 mt-0.5 break-words">${m.isSticker ? `<span class="text-2xl inline-block">${escapeHtml(m.text)}</span>` : escapeHtml(m.text)}</div>
-            </div>`;
-        }).join('');
-        box.scrollTop = box.scrollHeight;
+        if (!fbReady) {
+            const cached = loadLocalGlobalChat();
+            if (cached.length) globalChatMsgs = cached;
+        }
+        const list = globalChatMsgs.length ? globalChatMsgs : [{ id: 'w0', sender: 'Hệ Thống 🐾', avatar: '🐾', text: 'Chào mừng đến Phòng Chat Toàn Server! Hỗ trợ 10.000+ người chơi, chat Nhóm, chat Riêng, Sticker & gửi Hình Ảnh 🖼️!', ts: Date.now() }];
+        if (global.MB_SOCIAL?.renderMessageList) {
+            global.MB_SOCIAL.renderMessageList(list);
+        }
     }
 
-    async function sendGlobalChatMessage(text, isSticker = false, titleBadge = '') {
+    async function sendGlobalChatMessage(text, isSticker = false, titleBadge = '', imageDataUrl = '') {
         const myName = (gameState.ownerName && gameState.ownerName.trim()) ? gameState.ownerName.trim() : (gameState.cafeName || 'Bạn');
-        const msg = { id: 'lc_' + Date.now(), senderId: myUserId, sender: myName, titleBadge, text, isSticker, ts: Date.now() };
+        const msg = {
+            id: 'lc_' + Date.now(), senderId: myUserId, sender: myName,
+            username: gameState.username || '', avatar: gameState.avatar || '🐱',
+            titleBadge, text: text || '', isSticker: !!isSticker, image: imageDataUrl || '', ts: Date.now()
+        };
         if (fbReady && fbDb && fbMod) {
             try { const { collection, addDoc } = fbMod; await addDoc(collection(fbDb, 'publicChat'), msg); return; } catch (_) {}
         }
+        globalChatMsgs = loadLocalGlobalChat();
         globalChatMsgs.push(msg);
-        if (globalChatMsgs.length > 60) globalChatMsgs.shift();
+        if (globalChatMsgs.length > 50) globalChatMsgs = globalChatMsgs.slice(-50);
+        try { localStorage.setItem(SHARED_GLOBAL_CHAT_KEY, JSON.stringify(globalChatMsgs)); } catch (_) {}
         renderGlobalChatMessages();
     }
 
     // ------------------------------------------
-    // 12. HUD, STATUS CARD & STARTER MODAL
+    // 12. HUD, STATUS CARD, CỔNG TÀI KHOẢN & HỒ SƠ AVATAR
     // ------------------------------------------
+    function renderAvatarIntoElement(el, avatar) {
+        if (!el) return;
+        const av = avatar || '🐱';
+        if (typeof av === 'string' && av.startsWith('data:image')) {
+            el.innerHTML = `<img src="${av}" alt="Avatar" class="w-full h-full object-cover" />`;
+        } else {
+            el.textContent = av;
+        }
+    }
+
     function updateHUD() {
         const el = (id) => document.getElementById(id);
+        const lv = gameState.level || 1;
+        const maxCats = getMaxCatsForLevel(lv);
         if (el('coinsDisplay')) el('coinsDisplay').textContent = Math.floor(gameState.coins || 0).toLocaleString('vi-VN');
-        if (el('levelDisplay')) el('levelDisplay').textContent = `Lv.${gameState.level || 1}`;
+        if (el('levelDisplay')) el('levelDisplay').textContent = `Lv.${lv}`;
         if (el('expBarFill')) el('expBarFill').style.width = `${clamp((gameState.exp / Math.max(1, gameState.expToNext)) * 100, 0, 100)}%`;
-        if (el('catsCountDisplay')) el('catsCountDisplay').textContent = String(myCats.length);
+        if (el('catsCountDisplay')) el('catsCountDisplay').textContent = `${myCats.length}/${maxCats}`;
         if (el('cafeTitleDisplay')) el('cafeTitleDisplay').textContent = gameState.cafeName || 'Quán Mèo Ấm Áp';
+        if (el('hudUsernameDisplay')) el('hudUsernameDisplay').textContent = gameState.username ? `@${gameState.username}` : '@khach';
         if (el('starRatingDisplay')) el('starRatingDisplay').textContent = `⭐ ${(gameState.starRating || 4.7).toFixed(1)}`;
+        renderAvatarIntoElement(el('hudAvatarWrap'), gameState.avatar || '🐱');
+        updateGiftDotUI();
     }
 
     function updateStatusCard() {
@@ -6536,50 +7056,241 @@
         document.getElementById('barHappy').style.width = `${clamp(cat.happiness, 0, 100)}%`;
     }
 
-    function openStarterModalIfNeeded() {
-        if (gameState.starterCreated && myCats.length > 0) return;
+    let authModalBound = false;
+    let regChosenAvatar = '🐱';
+    let regChosenCoat = null;
+
+    function showAuthError(msg) {
+        const err = document.getElementById('authErrorMsg');
+        if (!err) return;
+        err.textContent = msg || '';
+        err.classList.toggle('hidden', !msg);
+    }
+
+    function renderSavedAccountsQuickList() {
+        const box = document.getElementById('savedAccountsList');
+        if (!box) return;
+        const accs = Object.values(getAccountsIndex());
+        if (!accs.length) { box.innerHTML = `<div class="text-[11px] text-amber-200/60 text-center">Chưa có nick nào trên máy — hãy chọn "Tạo Nick Mới"!</div>`; return; }
+        box.innerHTML = `<div class="text-[10px] font-bold text-amber-200/75">⚡ Chọn nhanh nick đã tạo trên máy:</div>` + accs.map((a) => `
+            <button type="button" data-pick-acc="${escapeHtml(a.username)}" class="btn-press w-full p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-between gap-2 text-left">
+                <div class="flex items-center gap-2 min-w-0">
+                    ${global.MB_SOCIAL ? global.MB_SOCIAL.renderAvatarHtml(a.avatar || '🐱', 'w-7 h-7 text-sm') : ''}
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-amber-100 truncate">${escapeHtml(a.ownerName)} <span class="text-sky-300">@${escapeHtml(a.username)}</span></div>
+                        <div class="text-[10px] text-amber-200/70 truncate">☕ ${escapeHtml(a.cafeName)} • Lv.${a.level || 1}</div>
+                    </div>
+                </div>
+                <span class="text-[10px] text-emerald-300 font-bold">Điền</span>
+            </button>
+        `).join('');
+        box.querySelectorAll('[data-pick-acc]').forEach((b) => b.addEventListener('click', () => {
+            const inp = document.getElementById('loginUsernameInput');
+            if (inp) inp.value = b.dataset.pickAcc;
+            document.getElementById('loginPasswordInput')?.focus();
+        }));
+    }
+
+    function switchAuthTab(tab) {
+        showAuthError('');
+        const isReg = tab === 'register';
+        document.getElementById('starterForm')?.classList.toggle('hidden', !isReg);
+        document.getElementById('loginForm')?.classList.toggle('hidden', isReg);
+        const bReg = document.getElementById('authTabRegBtn');
+        const bLog = document.getElementById('authTabLoginBtn');
+        if (bReg) bReg.className = isReg ? 'btn-press py-1.5 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs' : 'btn-press py-1.5 rounded-xl text-amber-100 font-bold text-xs hover:bg-white/10';
+        if (bLog) bLog.className = !isReg ? 'btn-press py-1.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs' : 'btn-press py-1.5 rounded-xl text-amber-100 font-bold text-xs hover:bg-white/10';
+        if (!isReg) renderSavedAccountsQuickList();
+    }
+
+    function openAuthModal(defaultTab = 'register') {
         const modal = document.getElementById('starterModal');
         if (!modal) return;
         modal.classList.replace('hidden', 'flex');
+        regChosenCoat = D().STARTER_COATS[0];
+        regChosenAvatar = '🐱';
+        renderAvatarIntoElement(document.getElementById('regAvatarPreview'), regChosenAvatar);
+
+        const avBox = document.getElementById('regAvatarPresets');
+        if (avBox) {
+            avBox.innerHTML = (D().AVATAR_PRESETS || ['🐱', '😸', '🦊']).map((av) => `
+                <button type="button" data-reg-av="${av}" class="btn-press w-7 h-7 rounded-full bg-white/10 hover:bg-amber-400/30 flex items-center justify-center text-sm flex-shrink-0">${av}</button>
+            `).join('');
+            avBox.querySelectorAll('[data-reg-av]').forEach((b) => b.addEventListener('click', () => {
+                regChosenAvatar = b.dataset.regAv;
+                renderAvatarIntoElement(document.getElementById('regAvatarPreview'), regChosenAvatar);
+            }));
+        }
+
         const coatsBox = document.getElementById('starterCoatOptions');
-        let chosenCoat = D().STARTER_COATS[0];
         if (coatsBox) {
             coatsBox.innerHTML = D().STARTER_COATS.map((c, idx) => `
-                <button type="button" data-sc="${idx}" class="btn-press p-2 rounded-xl border text-center ${idx === 0 ? 'bg-amber-400/25 border-amber-300' : 'bg-white/5 border-white/15'}">
-                    <span class="w-6 h-6 rounded-full inline-block border border-white/40" style="background:${c.fur}"></span>
-                    <div class="text-[10px] font-bold text-amber-100 mt-0.5">${c.label || c.name}</div>
+                <button type="button" data-sc="${idx}" class="btn-press p-1.5 rounded-xl border text-center ${idx === 0 ? 'bg-amber-400/25 border-amber-300' : 'bg-white/5 border-white/15'}">
+                    <span class="w-5 h-5 rounded-full inline-block border border-white/40" style="background:${c.fur}"></span>
+                    <div class="text-[9px] font-bold text-amber-100 mt-0.5 truncate">${c.label || c.name}</div>
                 </button>
             `).join('');
             coatsBox.querySelectorAll('[data-sc]').forEach((b) => b.addEventListener('click', () => {
-                chosenCoat = D().STARTER_COATS[parseInt(b.dataset.sc, 10)];
-                coatsBox.querySelectorAll('[data-sc]').forEach((x) => x.className = 'btn-press p-2 rounded-xl border text-center bg-white/5 border-white/15');
-                b.className = 'btn-press p-2 rounded-xl border text-center bg-amber-400/25 border-amber-300';
+                regChosenCoat = D().STARTER_COATS[parseInt(b.dataset.sc, 10)];
+                coatsBox.querySelectorAll('[data-sc]').forEach((x) => x.className = 'btn-press p-1.5 rounded-xl border text-center bg-white/5 border-white/15');
+                b.className = 'btn-press p-1.5 rounded-xl border text-center bg-amber-400/25 border-amber-300';
             }));
         }
-        document.getElementById('starterForm')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const ownerName = (document.getElementById('starterOwnerInput')?.value || '').trim() || 'Chủ Quán Mèo';
-            const cafeName = (document.getElementById('starterCafeInput')?.value || '').trim() || 'Quán Mèo Ấm Áp';
-            const catName = (document.getElementById('starterCatInput')?.value || '').trim() || 'Mướp Vàng';
-            gameState.ownerName = ownerName;
-            gameState.cafeName = cafeName;
-            gameState.starterCreated = true;
-            const starterData = {
-                breedId: chosenCoat.id || 'cat_orange', name: catName, rarity: 'rare', tier: 1,
-                fur: chosenCoat.fur, secondary: chosenCoat.secondary, patchDark: chosenCoat.patchDark || '',
-                belly: chosenCoat.belly, pattern: chosenCoat.pattern, collar: '#ef4444'
-            };
-            if (!myCats.length) {
-                spawnCustomCat(starterData);
-            } else {
-                Object.assign(myCats[0], starterData);
-                recordBreed(starterData.breedId);
+
+        if (!authModalBound) {
+            authModalBound = true;
+            document.getElementById('authTabRegBtn')?.addEventListener('click', () => switchAuthTab('register'));
+            document.getElementById('authTabLoginBtn')?.addEventListener('click', () => switchAuthTab('login'));
+
+            document.getElementById('regAvatarFile')?.addEventListener('change', async (e) => {
+                const f = e.target.files?.[0]; e.target.value = '';
+                if (!f || !global.MB_SOCIAL?.compressImageFile) return;
+                try {
+                    regChosenAvatar = await global.MB_SOCIAL.compressImageFile(f, 128, 0.78);
+                    renderAvatarIntoElement(document.getElementById('regAvatarPreview'), regChosenAvatar);
+                } catch (_) { showAuthError('Không thể đọc ảnh đại diện!'); }
+            });
+
+            document.getElementById('starterForm')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const rawUser = document.getElementById('regUsernameInput')?.value || '';
+                const username = normalizeUsername(rawUser);
+                const password = document.getElementById('regPasswordInput')?.value || '';
+                const ownerName = (document.getElementById('starterOwnerInput')?.value || '').trim() || username;
+                const cafeName = (document.getElementById('starterCafeInput')?.value || '').trim() || 'Quán Mèo Ấm Áp';
+                const catName = (document.getElementById('starterCatInput')?.value || '').trim() || 'Mướp Vàng';
+
+                if (username.length < 3) { showAuthError('Username phải có ít nhất 3 ký tự chữ/số không dấu!'); return; }
+                if (password.length < 4) { showAuthError('Mật khẩu phải có ít nhất 4 ký tự!'); return; }
+                const idx = getAccountsIndex();
+                if (idx[username]) { showAuthError(`Username "@${username}" đã tồn tại! Hãy chọn tên khác hoặc chuyển sang Đăng Nhập.`); return; }
+
+                // Tạo tài khoản mới hoàn toàn sạch
+                myUserId = 'acc_' + username;
+                gameState = defaultGameState();
+                gameState.username = username;
+                gameState.avatar = regChosenAvatar || '🐱';
+                gameState.ownerName = ownerName;
+                gameState.cafeName = cafeName;
+                gameState.starterCreated = true;
+
+                const coat = regChosenCoat || D().STARTER_COATS[0];
+                myCats = [];
+                spawnCustomCat({
+                    breedId: coat.id || 'cat_orange', name: catName, rarity: 'rare', tier: 1,
+                    fur: coat.fur, secondary: coat.secondary, patchDark: coat.patchDark || '',
+                    belly: coat.belly, pattern: coat.pattern, collar: '#ef4444'
+                });
                 R() && R().clearSpriteCache();
-            }
+
+                idx[username] = {
+                    username, userId: myUserId,
+                    passwordHash: hashPassword(password, username),
+                    ownerName, cafeName, avatar: gameState.avatar,
+                    level: 1, coins: gameState.coins, createdAt: Date.now()
+                };
+                saveAccountsIndex(idx);
+                saveGameOnline(true);
+                mergePublicCafes([]);
+
+                modal.classList.replace('flex', 'hidden');
+                updateHUD(); updateStatusCard();
+                showToast(`🎉 Tạo nick @${username} thành công! Chào mừng khai trương ${cafeName}!`);
+            });
+
+            document.getElementById('loginForm')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const username = normalizeUsername(document.getElementById('loginUsernameInput')?.value || '');
+                const password = document.getElementById('loginPasswordInput')?.value || '';
+                const idx = getAccountsIndex();
+                const acc = idx[username];
+                if (!acc) { showAuthError(`Không tìm thấy tài khoản "@${username}" trên máy này!`); return; }
+                if (acc.passwordHash && acc.passwordHash !== hashPassword(password, username)) {
+                    showAuthError('Mật khẩu không chính xác!'); return;
+                }
+                if (!loadAccountByUsername(username)) {
+                    showAuthError('Không tải được dữ liệu tài khoản!'); return;
+                }
+                myUserId = acc.userId || ('acc_' + username);
+                localStorage.setItem(ACTIVE_ACCOUNT_KEY, username);
+                R() && R().clearSpriteCache();
+                mergePublicCafes([]);
+                modal.classList.replace('flex', 'hidden');
+                ensureDailyQuests();
+                updateHUD(); updateStatusCard(); renderGlobalChatMessages();
+                const gifts = getMyPendingCatGifts().length;
+                showToast(`🔑 Chào mừng @${username} trở lại ${gameState.cafeName}!${gifts ? ` Bạn có ${gifts} 🎁 mèo quà tặng!` : ''}`);
+            });
+        }
+        switchAuthTab(defaultTab);
+    }
+
+    function openStarterModalIfNeeded() {
+        if (gameState.starterCreated && gameState.username && myCats.length > 0) return;
+        openAuthModal('register');
+    }
+
+    function openProfileModal() {
+        const modal = document.getElementById('profileModal');
+        const body = document.getElementById('profileModalBody');
+        if (!modal || !body) return;
+        const lv = gameState.level || 1;
+        const maxCats = getMaxCatsForLevel(lv);
+        let tempAvatar = gameState.avatar || '🐱';
+
+        body.innerHTML = `
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-amber-300/25">
+                <div id="profAvatarPreview" class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 border-2 border-amber-200 flex items-center justify-center text-3xl overflow-hidden flex-shrink-0"></div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-extrabold text-amber-200 truncate">${escapeHtml(gameState.ownerName || 'Chủ Quán')}</div>
+                    <div class="text-xs font-bold text-sky-300">@${escapeHtml(gameState.username || 'chua_tao_nick')}</div>
+                    <div class="text-[11px] text-emerald-300 mt-0.5">Lv.${lv} • 🐱 ${myCats.length}/${maxCats} mèo</div>
+                </div>
+                <label class="btn-press px-2.5 py-1.5 rounded-xl bg-sky-500/25 border border-sky-400/40 text-sky-200 text-[10px] font-extrabold cursor-pointer">
+                    📷 Đổi Ảnh
+                    <input type="file" id="profAvatarFile" accept="image/*" class="hidden" />
+                </label>
+            </div>
+            <div>
+                <div class="text-[11px] font-bold text-amber-200/80 mb-1">Hoặc chọn nhanh Avatar:</div>
+                <div id="profAvatarPresets" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+                    ${(D().AVATAR_PRESETS || ['🐱', '😸']).map((av) => `<button type="button" data-prof-av="${av}" class="btn-press w-8 h-8 rounded-full bg-white/10 hover:bg-amber-400/30 flex items-center justify-center text-base flex-shrink-0">${av}</button>`).join('')}
+                </div>
+            </div>
+            <div class="space-y-2">
+                <input id="profOwnerInput" maxlength="24" value="${escapeHtml(gameState.ownerName || '')}" placeholder="Tên hiển thị" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
+                <input id="profCafeInput" maxlength="28" value="${escapeHtml(gameState.cafeName || '')}" placeholder="Tên quán cafe" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="saveProfileBtn" class="btn-press py-2 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">💾 Lưu Hồ Sơ</button>
+                <button id="switchAccountBtn" class="btn-press py-2 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-100 font-extrabold text-xs">🔄 Đổi Nick / Đăng Xuất</button>
+            </div>
+        `;
+        renderAvatarIntoElement(document.getElementById('profAvatarPreview'), tempAvatar);
+        body.querySelectorAll('[data-prof-av]').forEach((b) => b.addEventListener('click', () => {
+            tempAvatar = b.dataset.profAv;
+            renderAvatarIntoElement(document.getElementById('profAvatarPreview'), tempAvatar);
+        }));
+        document.getElementById('profAvatarFile')?.addEventListener('change', async (e) => {
+            const f = e.target.files?.[0]; e.target.value = '';
+            if (!f || !global.MB_SOCIAL?.compressImageFile) return;
+            tempAvatar = await global.MB_SOCIAL.compressImageFile(f, 128, 0.78);
+            renderAvatarIntoElement(document.getElementById('profAvatarPreview'), tempAvatar);
+        });
+        document.getElementById('saveProfileBtn')?.addEventListener('click', () => {
+            gameState.avatar = tempAvatar;
+            gameState.ownerName = (document.getElementById('profOwnerInput')?.value || '').trim() || gameState.ownerName;
+            gameState.cafeName = (document.getElementById('profCafeInput')?.value || '').trim() || gameState.cafeName;
+            updateHUD(); saveGameOnline(true); mergePublicCafes([]);
             modal.classList.replace('flex', 'hidden');
-            updateHUD(); updateStatusCard(); saveGameOnline(true);
-            showToast(`☕ Chào mừng ${ownerName} khai trương ${cafeName}!`);
-        }, { once: true });
+            showToast('✨ Đã cập nhật Hồ Sơ & Avatar!');
+        });
+        document.getElementById('switchAccountBtn')?.addEventListener('click', () => {
+            saveLocal();
+            modal.classList.replace('flex', 'hidden');
+            openAuthModal('login');
+        });
+        modal.classList.replace('hidden', 'flex');
     }
 
     // ------------------------------------------
@@ -6685,6 +7396,8 @@
         addExpAndCoins, updateHUD, updateAllHUD: updateHUD, updateStatusCard,
         save: saveGameOnline, saveGameOnline, addActivityLog,
         spawnCatalogCat, spawnCustomCat, grantCatFromProfile,
+        getMaxCatsForLevel, getNextCatLimitMilestone, canAddCat,
+        getMyPendingCatGifts, sendCatGiftToUser, claimCatGift,
         removeCatAt: (idx) => { myCats.splice(idx, 1); updateHUD(); updateStatusCard(); },
         incDailyProgress, autoClaimFinishedQuests, autoClaimFinishedTraining,
         visitCafeById, openArenaModal,
@@ -6695,6 +7408,8 @@
 
     function bindAllButtons() {
         // Top HUD buttons
+        document.getElementById('openProfileBtn')?.addEventListener('click', openProfileModal);
+        document.getElementById('closeProfileBtn')?.addEventListener('click', () => document.getElementById('profileModal')?.classList.replace('flex', 'hidden'));
         document.getElementById('openShopBtn')?.addEventListener('click', () => openShopModal('toys'));
         document.getElementById('openChallengesBtn')?.addEventListener('click', () => global.MB_CHALLENGES?.openChallengeHub());
         document.getElementById('openVnWarBtn')?.addEventListener('click', () => global.MB_VN_WAR?.openVietnamWarModal());
