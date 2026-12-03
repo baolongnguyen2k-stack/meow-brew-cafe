@@ -67,6 +67,8 @@
         <div class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button id="openShopBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-amber-200 whitespace-nowrap hover:bg-amber-500/25">🛍️ Cửa Hàng</button>
             <button id="openWarehouseBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-emerald-200 whitespace-nowrap hover:bg-emerald-500/25">🎒 Kho & Trang Bị</button>
+            <button id="openFestivalBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-pink-200 whitespace-nowrap hover:bg-pink-500/25">🎉 Lễ Hội</button>
+            <button id="openAdminBtn" class="hidden btn-press px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 border border-yellow-300 text-[11px] font-extrabold text-white whitespace-nowrap shadow-lg">🛡️ Bảng Admin</button>
             <button id="openVnWarBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-rose-200 whitespace-nowrap hover:bg-rose-500/25">🇻🇳 Chiến Trường VN</button>
             <button id="openMiniGamesBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-cyan-200 whitespace-nowrap hover:bg-cyan-500/25">🎮 6 Mini-Games</button>
             <button id="openChallengesBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-orange-200 whitespace-nowrap hover:bg-orange-500/25">🎯 10 Thử Thách</button>
@@ -164,11 +166,34 @@
             </form>
         </div>
 
-        <button id="chatBubbleBtn" class="btn-press relative w-13 h-13 px-3.5 py-2.5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-amber-950 font-extrabold text-sm shadow-2xl flex items-center gap-1.5 border-2 border-amber-200">
-            💬 <span id="chatOnlineCountBadge" class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">4</span>
-            <!-- CHẤM THÔNG BÁO ĐỎ KHI CÓ TIN NHẮN MỚI -->
-            <span id="chatUnreadBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-white animate-bounce">1</span>
-        </button>
+        <!-- HÀNG BONG BÓNG CHAT CHÍNH + BONG BÓNG CHAT RIÊNG (ZALO / MESSENGER) XẾP NGANG SANG PHẢI -->
+        <div class="flex items-end gap-2">
+            <button id="chatBubbleBtn" class="btn-press relative w-13 h-13 px-3.5 py-2.5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-amber-950 font-extrabold text-sm shadow-2xl flex items-center gap-1.5 border-2 border-amber-200 flex-shrink-0">
+                💬 <span id="chatOnlineCountBadge" class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">1</span>
+                <!-- CHẤM THÔNG BÁO ĐỎ KHI CÓ TIN NHẮN MỚI -->
+                <span id="chatUnreadBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-white animate-bounce">1</span>
+            </button>
+            <!-- Bong bóng chat riêng từng người bạn (xếp hàng ngang sang phải) -->
+            <div id="chatHeadsBar" class="flex items-end gap-2"></div>
+        </div>
+    </div>
+
+    <!-- CỬA SỔ CHAT RIÊNG TÁCH BIỆT KHI BẤM BONG BÓNG CHAT RIÊNG -->
+    <div id="activeHeadPopup" class="hidden fixed bottom-20 left-3 sm:left-16 z-40 w-[305px] sm:w-[335px] glass-panel rounded-2xl p-2.5 shadow-2xl flex-col gap-2 border-sky-400/40">
+        <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
+            <div id="headPopupHeader" class="flex items-center gap-2 min-w-0"></div>
+            <div class="flex items-center gap-1">
+                <button id="headMinimizeBtn" title="Thu gọn bong bóng" class="btn-press px-2 py-0.5 rounded-lg bg-white/10 text-amber-200 text-xs font-bold">—</button>
+                <button id="headCloseBtn" title="Tắt bong bóng chat này" class="btn-press px-2 py-0.5 rounded-lg bg-rose-500/25 text-rose-200 text-xs font-bold">✕</button>
+            </div>
+        </div>
+        <div id="headPopupMessages" class="h-44 overflow-y-auto space-y-1.5 pr-1"></div>
+        <form id="headPopupForm" class="flex items-center gap-1">
+            <button type="button" id="headImageBtn" class="btn-press px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm" title="Gửi hình ảnh">🖼️</button>
+            <input type="file" id="headImageInput" accept="image/*" class="hidden" />
+            <input id="headPopupInput" maxlength="160" placeholder="Nhắn tin riêng..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-300" />
+            <button type="submit" class="btn-press px-3 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-extrabold text-xs">Gửi</button>
+        </form>
     </div>
 
     <!-- BOTTOM-RIGHT 0.5s STEAL & AUTO-STEAL WIDGET -->
@@ -352,23 +377,55 @@
         </div>
     </div>
 
-    <!-- 8. OUTDOOR CAT PARK (NGOẠI CẢNH CÔNG VIÊN MÈO GIAO LƯU) -->
-    <div id="catParkModal" class="fixed inset-0 z-50 bg-black/80 hidden items-center justify-center p-2 sm:p-4">
-        <div class="glass-panel rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="p-3.5 border-b border-amber-200/15 flex items-center justify-between gap-2">
-                <h2 class="text-sm sm:text-base font-extrabold text-lime-200">🌳 Ngoại Cảnh Công Viên Mèo — Dắt Mèo Đi Dạo & Giao Lưu Trực Tuyến</h2>
-                <button id="closeCatParkBtn" class="btn-press px-2.5 py-1 rounded-xl bg-white/10 text-amber-200 font-bold text-xs">✕ Rời Công Viên</button>
-            </div>
-            <div class="p-3 space-y-2.5 overflow-y-auto">
-                <canvas id="catParkCanvas" width="720" height="390" class="w-full rounded-2xl border border-emerald-400/35 cursor-pointer"></canvas>
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
-                    <form id="parkShoutForm" class="sm:col-span-6 flex gap-1.5">
-                        <input id="parkShoutInput" maxlength="40" placeholder="💬 Hét lời chào hiện bong bóng trên đầu..." class="flex-1 px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
-                        <button type="submit" class="btn-press px-3.5 py-2 rounded-xl bg-lime-400 text-slate-950 font-extrabold text-xs">Phát Loa</button>
-                    </form>
-                    <div id="catParkPlayerBox" class="sm:col-span-6 p-2.5 rounded-2xl bg-white/5 border border-white/10"></div>
+    <!-- 8. OUTDOOR CAT PARK FULL MÀN HÌNH (KHÔNG GIAN RỘNG + CHỌN MÈO DẪN THEO + KHU VUI CHƠI MÈO) -->
+    <div id="catParkModal" class="fixed inset-0 z-[60] bg-[#0f2918] hidden flex-col w-screen h-screen overflow-hidden">
+        <canvas id="catParkCanvas" class="fixed inset-0 w-full h-full block cursor-pointer"></canvas>
+        <!-- Thanh điều khiển Công Viên nổi phía trên -->
+        <div class="relative z-10 m-2.5 glass-panel rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-extrabold text-lime-200">🌳 Công Viên Mèo Rộng Lớn (Full Screen)</span>
+                <div class="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-xl border border-lime-400/35">
+                    <span class="text-[11px] font-bold text-amber-200">🐱 Dẫn theo:</span>
+                    <select id="parkCatSelect" class="bg-transparent text-xs font-extrabold text-lime-200 focus:outline-none"></select>
                 </div>
+                <span id="parkZoneBadge" class="px-2.5 py-1 rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-[11px] font-extrabold text-emerald-100">⛲ Quảng Trường Đài Phun Nước</span>
             </div>
+            <button id="closeCatParkBtn" class="btn-press px-3.5 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white font-extrabold text-xs">🏠 Rời Công Viên</button>
+        </div>
+
+        <!-- Thanh tương tác & thẻ bạn bè nổi phía dưới -->
+        <div class="relative z-10 mt-auto m-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end pointer-events-none">
+            <form id="parkShoutForm" class="sm:col-span-5 pointer-events-auto glass-panel rounded-2xl p-2 flex gap-1.5 shadow-xl">
+                <input id="parkShoutInput" maxlength="45" placeholder="💬 Hét lời chào hiện bong bóng trên đầu (hoặc bấm / WASD đi dạo)..." class="flex-1 px-3 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
+                <button type="submit" class="btn-press px-3 py-1.5 rounded-xl bg-lime-400 text-slate-950 font-extrabold text-xs whitespace-nowrap">📢 Hét</button>
+            </form>
+            <div id="catParkPlayerBox" class="sm:col-span-7 pointer-events-auto glass-panel rounded-2xl p-2.5 shadow-xl"></div>
+        </div>
+    </div>
+
+    <!-- MODAL SỰ KIỆN LỄ HỘI (NOEL, TẾT, TRUNG THU, HALLOWEEN, VALENTINE, QUỐC KHÁNH) -->
+    <div id="festivalModal" class="fixed inset-0 z-50 bg-black/75 hidden items-center justify-center p-2 sm:p-4">
+        <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="p-3.5 border-b border-amber-200/15 flex items-center justify-between gap-2">
+                <h2 class="text-base font-extrabold text-pink-200">🎉 Sự Kiện Lễ Hội Theo Mùa (Noel, Tết, Trung Thu, Halloween, 2/9...)</h2>
+                <button id="closeFestivalBtn" class="btn-press px-2.5 py-1 rounded-xl bg-white/10 text-amber-200 font-bold text-xs">✕ Đóng</button>
+            </div>
+            <div id="festivalModalBody" class="p-3.5 space-y-2.5 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- MODAL BẢNG QUẢN TRỊ ADMIN BÍ MẬT (CHỈ HIỆN VỚI NICK ADMIN) -->
+    <div id="adminModal" class="fixed inset-0 z-[75] bg-black/85 hidden items-center justify-center p-2 sm:p-4">
+        <div class="glass-panel rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-rose-400/45">
+            <div class="p-3.5 border-b border-rose-400/25 flex items-center justify-between gap-2 bg-gradient-to-r from-rose-950/70 to-amber-950/60">
+                <div>
+                    <h2 class="text-base font-extrabold text-amber-200">🛡️ Bảng Điều Khiển Quản Trị Bí Mật (Meow Bew Tycoon)</h2>
+                    <div id="adminRevenueBanner" class="text-[11px] text-emerald-300 font-bold">💰 Vàng Admin: ∞ • Doanh thu từ chi tiêu người chơi: 0 🪙</div>
+                </div>
+                <button id="closeAdminBtn" class="btn-press px-3 py-1 rounded-xl bg-white/15 text-amber-100 font-bold text-xs">✕ Đóng</button>
+            </div>
+            <div id="adminTabBar" class="p-2.5 border-b border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+            <div id="adminModalBody" class="p-3.5 overflow-y-auto"></div>
         </div>
     </div>
 
@@ -489,10 +546,13 @@
     ];
 
     const SEASON_EVENTS = [
-        { id: 'normal', name: 'Thường Ngày', icon: '☕', desc: 'Không khí quán cafe mèo ấm áp', bonusText: '' },
-        { id: 'tet', name: 'Tết Nguyên Đán', icon: '🧧', desc: 'Đèn lồng đỏ, hoa mai & khách lì xì +25% Xu!', coinMul: 1.25 },
-        { id: 'midautumn', name: 'Trung Thu', icon: '🥮', desc: 'Đèn ông sao rực rỡ & +30% EXP!', expMul: 1.30 },
-        { id: 'christmas', name: 'Giáng Sinh', icon: '🎄', desc: 'Tuyết rơi lung linh & +20% Xu +20% Tip!', coinMul: 1.20, tipAdd: 0.20 }
+        { id: 'normal', name: 'Thường Ngày', icon: '☕', desc: 'Không khí quán cafe mèo ấm áp mỗi ngày.', coinMult: 1.0, expMult: 1.0, rewardCoins: 100 },
+        { id: 'tet', name: 'Tết Nguyên Đán', icon: '🧧', desc: 'Đèn lồng đỏ, hoa mai đào & khách lì xì +50% Xu!', coinMult: 1.5, expMult: 1.2, rewardCoins: 380 },
+        { id: 'christmas', name: 'Giáng Sinh Noel', icon: '🎄', desc: 'Tuyết rơi lung linh, cây thông Noel & +35% Xu +40% EXP!', coinMult: 1.35, expMult: 1.4, rewardCoins: 350 },
+        { id: 'midautumn', name: 'Tết Trung Thu', icon: '🥮', desc: 'Trăng rằm rực rỡ, đèn ông sao & +45% EXP!', coinMult: 1.2, expMult: 1.45, rewardCoins: 300 },
+        { id: 'halloween', name: 'Đêm Halloween', icon: '🎃', desc: 'Bí ngô phát sáng, dơi bay & +40% Xu bí ẩn!', coinMult: 1.4, expMult: 1.25, rewardCoins: 320 },
+        { id: 'valentine', name: 'Lễ Tình Nhân', icon: '💝', desc: 'Mưa cánh hoa hồng & trái tim, khách thưởng +35% Tip!', coinMult: 1.35, expMult: 1.3, rewardCoins: 280 },
+        { id: 'national_day', name: 'Quốc Khánh 2/9', icon: '🇻🇳', desc: 'Cờ đỏ sao vàng tung bay, pháo hoa rực rỡ & +50% Xu +50% EXP!', coinMult: 1.5, expMult: 1.5, rewardCoins: 450 }
     ];
 
     const BACKGROUND_THEMES = {
@@ -1698,14 +1758,42 @@
             });
         }
         if (seasonId === 'christmas') {
-            ctx.fillStyle = 'rgba(255,255,255,0.85)';
-            for (let i = 0; i < 24; i++) {
+            ctx.fillStyle = 'rgba(255,255,255,0.88)';
+            for (let i = 0; i < 28; i++) {
                 const sd = SEEDS[i];
-                ctx.beginPath(); ctx.arc((sd.x * width + Math.sin(time + sd.p) * 18 + width) % width, (sd.y * height + time * 34 * sd.s) % height, 2.3 * sd.s, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc((sd.x * width + Math.sin(time + sd.p) * 18 + width) % width, (sd.y * height + time * 36 * sd.s) % height, 2.4 * sd.s, 0, Math.PI * 2); ctx.fill();
             }
+            ctx.font = '34px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🎄', width - 54, splitY + 12);
+            ctx.font = '15px sans-serif';
+            ctx.fillText('🎁', width - 78, splitY + 22);
         } else if (seasonId === 'tet') {
-            ctx.font = '18px sans-serif'; ctx.textAlign = 'center';
-            for (let i = 1; i <= 5; i++) ctx.fillText(i % 2 ? '🏮' : '🧧', (width * i) / 6, 128 + Math.sin(time * 2 + i) * 3);
+            ctx.font = '19px sans-serif'; ctx.textAlign = 'center';
+            for (let i = 1; i <= 6; i++) ctx.fillText(i % 2 ? '🏮' : '🧧', (width * i) / 7, 128 + Math.sin(time * 2 + i) * 3);
+            for (let i = 0; i < 14; i++) {
+                const sd = SEEDS[i];
+                ctx.font = '13px sans-serif';
+                ctx.fillText(i % 2 ? '🌼' : '🌸', (sd.x * width + Math.sin(time + sd.p) * 20 + width) % width, (sd.y * height + time * 26 * sd.s) % height);
+            }
+        } else if (seasonId === 'midautumn') {
+            ctx.font = '30px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🌕', width * 0.82, 134);
+            ctx.font = '18px sans-serif';
+            for (let i = 1; i <= 5; i++) ctx.fillText(i % 2 ? '🏮' : '⭐', (width * i) / 6, 132 + Math.sin(time * 2.5 + i) * 4);
+        } else if (seasonId === 'halloween') {
+            ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🎃', 48, splitY + 18); ctx.fillText('🎃', width - 48, splitY + 18);
+            ctx.font = '15px sans-serif';
+            for (let i = 0; i < 6; i++) ctx.fillText('🦇', (width * ((i + 0.5) / 6) + Math.sin(time * 2 + i) * 30), 130 + Math.cos(time * 3 + i) * 14);
+        } else if (seasonId === 'valentine') {
+            ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+            for (let i = 0; i < 16; i++) {
+                const sd = SEEDS[i];
+                ctx.fillText(i % 2 ? '💖' : '🌹', (sd.x * width + Math.sin(time + sd.p) * 18 + width) % width, (sd.y * height + time * 24 * sd.s) % height);
+            }
+        } else if (seasonId === 'national_day') {
+            ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+            for (let i = 1; i <= 6; i++) ctx.fillText(i % 2 ? '🇻🇳' : '🎆', (width * i) / 7, 130 + Math.sin(time * 3 + i) * 4);
         }
 
         // Vòng kéo thả khi Xếp Đồ
@@ -1729,9 +1817,79 @@
         }
     }
 
+    // VẼ NHÂN VIÊN ĐI LẠI PHA CHẾ, GIAO HÀNG, TẠP VỤ & BẢO VỆ SỐNG ĐỘNG
+    function drawStaffActors(ctx, actors, time) {
+        (actors || []).forEach((st) => {
+            const walking = st.state === 'delivering' || st.state === 'returning' || st.state === 'patrol' || st.state === 'caring';
+            const bob = walking ? Math.abs(Math.sin(st.walkPhase || 0)) * -3.5 : Math.sin(time * 3 + (st.seed || 0)) * 1.0;
+            const legSwing = walking ? Math.sin(st.walkPhase || 0) * 5 : 0;
+
+            ctx.save();
+            ctx.translate(st.x, st.y);
+
+            // Bóng chân
+            ctx.beginPath(); ctx.ellipse(0, 4, 15, 5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(15, 8, 4, 0.28)'; ctx.fill();
+
+            // Đôi chân bước đi
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(-4 + legSwing, 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(4, -8); ctx.lineTo(4 - legSwing, 2); ctx.stroke();
+
+            // Thân đồng phục theo vai trò
+            ctx.fillStyle = st.uniformColor || '#92400e';
+            ctx.beginPath(); ctx.roundRect(-12, -32 + bob, 24, 26, [9, 9, 4, 4]); ctx.fill();
+            // Tạp dề pha chế / huy hiệu bảo vệ
+            if (st.roleType === 'barista') {
+                ctx.fillStyle = '#fef3c7';
+                ctx.fillRect(-7, -23 + bob, 14, 16);
+            } else if (st.roleType === 'guard') {
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath(); ctx.arc(5, -23 + bob, 3, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Đầu & mặt tươi cười
+            ctx.fillStyle = '#fde6d2';
+            ctx.beginPath(); ctx.arc(0, -42 + bob, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = st.hairColor || '#292524';
+            ctx.beginPath(); ctx.arc(0, -45 + bob, 11.2, Math.PI, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath(); ctx.arc(-3.5, -42 + bob, 1.4, 0, Math.PI * 2); ctx.arc(3.5, -42 + bob, 1.4, 0, Math.PI * 2); ctx.fill();
+
+            // Biểu tượng vai trò / Khay giao nước / Pha chế
+            if (st.state === 'delivering' && st.carryingIcon) {
+                const handX = (st.dir || 1) * 16;
+                ctx.fillStyle = '#78350f';
+                ctx.beginPath(); ctx.roundRect(handX - 9, -25 + bob, 18, 4, 2); ctx.fill();
+                ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(st.carryingIcon, handX, -28 + bob);
+            } else if (st.state === 'brewing') {
+                ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('☕✨', 14, -36 + Math.sin(time * 7) * 3);
+            } else if (st.roleType === 'guard') {
+                ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('🛡️', 14, -32 + bob);
+            } else if (st.roleType === 'cleaner') {
+                ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('🧹', 14, -30 + bob);
+            }
+
+            // Nhãn tên + trạng thái nhân viên
+            const statusIcon = st.state === 'delivering' ? '🚀' : (st.state === 'brewing' ? '☕' : st.icon || '👨‍🍳');
+            const tag = `${statusIcon} ${st.shortName}`;
+            ctx.font = '800 9.5px Quicksand, sans-serif'; ctx.textAlign = 'center';
+            ctx.lineWidth = 2.8; ctx.strokeStyle = 'rgba(15, 8, 4, 0.88)';
+            ctx.strokeText(tag, 0, -58 + bob);
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText(tag, 0, -58 + bob);
+            ctx.restore();
+        });
+    }
+
     global.MB_RENDERER = {
         drawCatSprite,
         drawCafeRoom,
+        drawStaffActors,
         clearSpriteCache: () => SPRITE_CACHE.clear()
     };
 })(window);
@@ -3332,26 +3490,44 @@
     }
 
     // ------------------------------------------
-    // 2. NGOẠI CẢNH CÔNG VIÊN MÈO (MULTIPLAYER PARK CANVAS)
+    // 2. NGOẠI CẢNH CÔNG VIÊN MÈO FULL MÀN HÌNH (1800×1100 + CAMERA FOLLOW + CHỌN MÈO + KHU VUI CHƠI MÈO)
     // ------------------------------------------
+    const PARK_W = 1800, PARK_H = 1100;
     let parkAnimId = null;
     let parkRunning = false;
-    let parkMyPos = { x: 340, y: 240, tx: 340, ty: 240 };
+    let parkMyPos = { x: 900, y: 550, tx: 900, ty: 550 };
+    let parkCam = { x: 0, y: 0 };
     let parkMyBubble = { text: '', until: 0 };
     let parkKeys = {};
     let parkSelectedPlayer = null;
+    let parkSelectedCatIdx = 0;
     let parkActors = [];
+    let parkLastPlayRewardAt = 0;
 
     function openCatParkModal() {
         const g = G();
         if (g.isVisiting()) { g.showToast('Hãy về quán của bạn trước khi ra Công Viên Mèo! 🏠'); return; }
         parkRunning = true;
         parkSelectedPlayer = null;
+        const cats = g.getCats();
+        if (parkSelectedCatIdx >= cats.length) parkSelectedCatIdx = 0;
+        const sel = document.getElementById('parkCatSelect');
+        if (sel) {
+            sel.innerHTML = cats.map((c, i) => `<option value="${i}" ${i === parkSelectedCatIdx ? 'selected' : ''}>${g.escapeHtml(c.name)} (★${c.tier || 1})</option>`).join('');
+        }
         document.getElementById('catParkModal').classList.replace('hidden', 'flex');
+        resizeParkCanvas();
         buildParkActors();
         bindParkControls();
         renderParkSidebar();
         loopPark();
+    }
+
+    function resizeParkCanvas() {
+        const c = document.getElementById('catParkCanvas');
+        if (!c) return;
+        c.width = window.innerWidth;
+        c.height = window.innerHeight;
     }
 
     function closeCatParkModal() {
@@ -3362,24 +3538,26 @@
 
     function buildParkActors() {
         const g = G();
-        const publicCafes = (g.getPublicCafes() || []).filter((c) => c.id !== g.getMyId()).slice(0, 22);
-        const greetings = ['Meow~ ai giao lưu không? 🐱', 'Quán mình vừa mở chi nhánh! 🇻🇳', 'Ai đấu trường không? ⚔️', 'Mèo mới xinh quá trời! ✨', 'Hôm nay công viên mát ghê 🌿', 'Kết bạn tặng xu mỗi ngày nha! 🤝'];
-        parkActors = publicCafes.map((c, idx) => {
+        // Tôn trọng quyền riêng tư: chỉ hiển thị Bạn Bè trong công viên (Admin thấy tất cả!)
+        const visibleList = (g.getVisiblePlayers ? g.getVisiblePlayers() : g.getPublicCafes()).filter((c) => c.id !== g.getMyId()).slice(0, 26);
+        const greetings = ['Meow~ ai ra Khu Vui Chơi Mèo không? 🛝', 'Hồ cá Koi đẹp quá trời! 🐠', 'Ai Đấu Trường giao lưu không? ⚔️', 'Bé mèo nhà bạn dễ thương quá! ✨', 'Hôm nay công viên rộng và mát ghê 🌿'];
+        parkActors = visibleList.map((c, idx) => {
             const firstCat = (c.cats && c.cats[0]) ? c.cats[0] : { name: 'Mèo', rarity: 'common', fur: '#f59e42', secondary: '#c2410c', belly: '#fff', collar: '#ef4444', pattern: 'tabby' };
             return {
-                id: c.id,
-                cafe: c,
-                name: (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Chủ Quán'),
+                id: c.id, cafe: c,
+                name: (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Bạn Bè'),
+                username: c.username || '',
+                avatar: c.avatar || '🐱',
                 guildTag: c.guildTag || '',
                 level: c.level || 1,
                 cat: firstCat,
-                x: 90 + ((idx * 137) % 520),
-                y: 110 + ((idx * 97) % 270),
-                tx: 120 + ((idx * 173) % 480),
-                ty: 120 + ((idx * 89) % 250),
+                x: 260 + ((idx * 283) % (PARK_W - 520)),
+                y: 220 + ((idx * 197) % (PARK_H - 440)),
+                tx: 260 + ((idx * 353) % (PARK_W - 520)),
+                ty: 220 + ((idx * 211) % (PARK_H - 440)),
                 shirt: ['#38bdf8', '#f472b6', '#a78bfa', '#34d399', '#fb923c', '#facc15'][idx % 6],
-                bubble: idx % 3 === 0 ? greetings[idx % greetings.length] : '',
-                bubbleUntil: Date.now() + 9000 + idx * 2500
+                bubble: idx % 2 === 0 ? greetings[idx % greetings.length] : '',
+                bubbleUntil: Date.now() + 12000 + idx * 2500
             };
         });
     }
@@ -3389,103 +3567,158 @@
         const canvas = document.getElementById('catParkCanvas');
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
-        const W = canvas.width, H = canvas.height;
+        const VW = canvas.width, VH = canvas.height;
         const now = Date.now(), t = now * 0.001;
         const g = G(), gs = g.getState();
 
         // Di chuyển bằng WASD / Mũi tên
-        const spd = 3.2;
-        if (parkKeys['ArrowUp'] || parkKeys['KeyW']) { parkMyPos.ty = Math.max(70, parkMyPos.y - 24); parkMyPos.y = Math.max(70, parkMyPos.y - spd); }
-        if (parkKeys['ArrowDown'] || parkKeys['KeyS']) { parkMyPos.ty = Math.min(H - 40, parkMyPos.y + 24); parkMyPos.y = Math.min(H - 40, parkMyPos.y + spd); }
-        if (parkKeys['ArrowLeft'] || parkKeys['KeyA']) { parkMyPos.tx = Math.max(36, parkMyPos.x - 24); parkMyPos.x = Math.max(36, parkMyPos.x - spd); }
-        if (parkKeys['ArrowRight'] || parkKeys['KeyD']) { parkMyPos.tx = Math.min(W - 36, parkMyPos.x + 24); parkMyPos.x = Math.min(W - 36, parkMyPos.x + spd); }
+        const spd = 4.6;
+        if (parkKeys['ArrowUp'] || parkKeys['KeyW']) { parkMyPos.ty = Math.max(90, parkMyPos.y - 36); parkMyPos.y = Math.max(90, parkMyPos.y - spd); }
+        if (parkKeys['ArrowDown'] || parkKeys['KeyS']) { parkMyPos.ty = Math.min(PARK_H - 80, parkMyPos.y + 36); parkMyPos.y = Math.min(PARK_H - 80, parkMyPos.y + spd); }
+        if (parkKeys['ArrowLeft'] || parkKeys['KeyA']) { parkMyPos.tx = Math.max(70, parkMyPos.x - 36); parkMyPos.x = Math.max(70, parkMyPos.x - spd); }
+        if (parkKeys['ArrowRight'] || parkKeys['KeyD']) { parkMyPos.tx = Math.min(PARK_W - 70, parkMyPos.x + 36); parkMyPos.x = Math.min(PARK_W - 70, parkMyPos.x + spd); }
 
         // Di chuyển mượt tới điểm click
         const dx = parkMyPos.tx - parkMyPos.x, dy = parkMyPos.ty - parkMyPos.y;
         const dist = Math.hypot(dx, dy);
-        if (dist > 3) { parkMyPos.x += (dx / dist) * 2.8; parkMyPos.y += (dy / dist) * 2.8; }
+        if (dist > 4) { parkMyPos.x += (dx / dist) * 4.2; parkMyPos.y += (dy / dist) * 4.2; }
 
-        // Vẽ nền Công Viên Mèo
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-        bgGrad.addColorStop(0, '#bbf7d0');
-        bgGrad.addColorStop(0.28, '#4ade80');
-        bgGrad.addColorStop(1, '#15803d');
-        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+        // Camera smooth follow
+        const targetCamX = g.clamp(parkMyPos.x - VW / 2, 0, Math.max(0, PARK_W - VW));
+        const targetCamY = g.clamp(parkMyPos.y - VH / 2, 0, Math.max(0, PARK_H - VH));
+        parkCam.x += (targetCamX - parkCam.x) * 0.14;
+        parkCam.y += (targetCamY - parkCam.y) * 0.14;
 
-        // Đường dạo đá lát hình chữ thập + vòng tròn giữa
+        // Xác định khu vực đang đứng + thưởng Khu Vui Chơi Mèo!
+        const inPlayground = (parkMyPos.x > 1120 && parkMyPos.x < 1680 && parkMyPos.y > 160 && parkMyPos.y < 640);
+        const inKoiPond = (parkMyPos.x > 160 && parkMyPos.x < 640 && parkMyPos.y > 660 && parkMyPos.y < 1000);
+        const zoneEl = document.getElementById('parkZoneBadge');
+        if (zoneEl) {
+            zoneEl.textContent = inPlayground ? '🛝 Khu Vui Chơi Mèo (+Hạnh Phúc & Xu!)' : (inKoiPond ? '🐠 Hồ Cá Koi Thư Giãn' : '⛲ Quảng Trường Công Viên Mèo');
+        }
+        const myCats = g.getCats();
+        const myCat = myCats[parkSelectedCatIdx] || myCats[0] || null;
+        if (inPlayground && myCat && now - parkLastPlayRewardAt > 4500) {
+            parkLastPlayRewardAt = now;
+            myCat.happiness = g.clamp((myCat.happiness || 80) + 8, 0, 100);
+            g.addExpAndCoins(15, 8);
+            parkMyBubble = { text: `🛝 ${myCat.name} đang chơi cầu trượt cực vui! +15 🪙`, until: now + 3600 };
+        }
+
+        ctx.save();
+        ctx.translate(-parkCam.x, -parkCam.y);
+
+        // Nền thảm cỏ rộng 1800×1100
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, PARK_H);
+        bgGrad.addColorStop(0, '#86efac');
+        bgGrad.addColorStop(0.5, '#4ade80');
+        bgGrad.addColorStop(1, '#16a34a');
+        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, PARK_W, PARK_H);
+
+        // Lưới ô cỏ nhẹ tạo cảm giác di chuyển rõ rệt
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+        for (let gx = 0; gx <= PARK_W; gx += 120) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, PARK_H); ctx.stroke(); }
+        for (let gy = 0; gy <= PARK_H; gy += 120) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(PARK_W, gy); ctx.stroke(); }
+
+        // Đường dạo đá lát rộng hình chữ thập + quảng trường giữa
         ctx.fillStyle = '#fef3c7';
-        ctx.fillRect(W / 2 - 28, 0, 56, H);
-        ctx.fillRect(0, H / 2 - 24, W, 48);
-        ctx.beginPath(); ctx.arc(W / 2, H / 2, 68, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(PARK_W / 2 - 44, 0, 88, PARK_H);
+        ctx.fillRect(0, PARK_H / 2 - 38, PARK_W, 76);
+        ctx.beginPath(); ctx.arc(PARK_W / 2, PARK_H / 2, 115, 0, Math.PI * 2); ctx.fill();
 
-        // Đài phun nước mèo ở giữa công viên
-        ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(W / 2, H / 2, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        for (let i = 0; i < 6; i++) {
-            const a = t * 2 + i;
-            ctx.beginPath(); ctx.arc(W / 2 + Math.cos(a) * (10 + Math.sin(t * 4 + i) * 8), H / 2 + Math.sin(a) * 10, 3, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('⛲', W / 2, H / 2 + 8);
+        // 1. ĐÀI PHUN NƯỚC TRUNG TÂM
+        ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(PARK_W / 2, PARK_H / 2, 54, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '32px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('⛲', PARK_W / 2, PARK_H / 2 + 12);
 
-        // Cây hoa anh đào & ghế đá
-        const trees = [[70, 62], [W - 76, 62], [75, H - 56], [W - 76, H - 56], [210, 72], [W - 210, 72]];
-        trees.forEach(([tx, ty], i) => {
-            ctx.fillStyle = '#78350f'; ctx.fillRect(tx - 5, ty, 10, 20);
-            ctx.fillStyle = i % 2 === 0 ? '#f9a8d4' : '#22c55e';
-            ctx.beginPath(); ctx.arc(tx, ty - 6, 24, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = i % 2 === 0 ? '#fbcfe8' : '#4ade80';
-            ctx.beginPath(); ctx.arc(tx - 8, ty - 12, 14, 0, Math.PI * 2); ctx.fill();
+        // 2. KHU VUI CHƠI MÈO RỘNG LỚN (Góc Đông Bắc: x 1120..1680, y 160..640)
+        ctx.save();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.42)';
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]);
+        ctx.beginPath(); ctx.roundRect(1120, 160, 560, 460, 32); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = '800 18px Quicksand, sans-serif'; ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+        ctx.fillText('🎡 KHU VUI CHƠI MÈO KHỔNG LỒ (Dẫn mèo vào nhận Xu!)', 1400, 198);
+        // Cầu trượt, Bập bênh, Vòng nhảy, Tháp mèo, Bóng lớn
+        const toys = [
+            { x: 1230, y: 310, icon: '🛝', label: 'Cầu Trượt Mèo' },
+            { x: 1410, y: 290, icon: '🎠', label: 'Đu Quay Mèo' },
+            { x: 1580, y: 330, icon: '🏰', label: 'Lâu Đài Cào Móng' },
+            { x: 1270, y: 495, icon: '⭕', label: 'Vòng Nhảy Thể Thao' },
+            { x: 1520, y: 500, icon: '🎈', label: 'Nhà Bóng Catnip' }
+        ];
+        toys.forEach((ty, i) => {
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.beginPath(); ctx.ellipse(ty.x, ty.y + 18, 42, 16, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '38px sans-serif';
+            ctx.fillText(ty.icon, ty.x, ty.y + Math.sin(t * 2.5 + i) * 3);
+            ctx.font = '800 11px Quicksand, sans-serif'; ctx.fillStyle = '#451a03';
+            ctx.fillText(ty.label, ty.x, ty.y + 24);
         });
-        // Bướm bay
-        for (let i = 0; i < 4; i++) {
-            ctx.font = '14px sans-serif';
-            ctx.fillText('🦋', (W * (0.2 + i * 0.22) + Math.sin(t * 1.4 + i) * 35), 90 + Math.cos(t * 2 + i) * 28);
-        }
+        ctx.restore();
 
-        // Cập nhật & vẽ người chơi khác + mèo của họ
-        const myCat = g.getCats()[0] || null;
+        // 3. HỒ CÁ KOI (Góc Tây Nam)
+        ctx.save();
+        ctx.fillStyle = '#0ea5e9'; ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.ellipse(400, 820, 210, 120, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '800 15px Quicksand, sans-serif'; ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'center';
+        ctx.fillText('🐠 HỒ CÁ KOI THƯ GIÃN', 400, 725);
+        for (let i = 0; i < 6; i++) {
+            const fx = 400 + Math.cos(t * 0.9 + i * 1.1) * 120;
+            const fy = 820 + Math.sin(t * 1.1 + i * 1.3) * 60;
+            ctx.font = '20px sans-serif'; ctx.fillText(i % 2 ? '🐠' : '🐟', fx, fy);
+        }
+        ctx.restore();
+
+        // 4. VƯỜN HOA ANH ĐÀO & GHẾ PICNIC (Góc Tây Bắc + Đông Nam)
+        const trees = [
+            [180, 160], [380, 180], [600, 150], [220, 380], [540, 390],
+            [1160, 780], [1420, 820], [1640, 760], [1280, 960], [1560, 950]
+        ];
+        trees.forEach(([tx, ty], i) => {
+            ctx.fillStyle = '#78350f'; ctx.fillRect(tx - 8, ty, 16, 30);
+            ctx.fillStyle = i % 2 === 0 ? '#f9a8d4' : '#22c55e';
+            ctx.beginPath(); ctx.arc(tx, ty - 10, 38, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = i % 2 === 0 ? '#fbcfe8' : '#4ade80';
+            ctx.beginPath(); ctx.arc(tx - 12, ty - 18, 22, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Vẽ bạn bè & mèo của họ
         const drawActor = (a, isMe) => {
             if (!isMe) {
                 const adx = a.tx - a.x, ady = a.ty - a.y, ad = Math.hypot(adx, ady);
-                if (ad > 4) { a.x += (adx / ad) * 0.85; a.y += (ady / ad) * 0.85; }
-                else if (Math.random() < 0.012) { a.tx = 60 + Math.random() * (W - 120); a.ty = 85 + Math.random() * (H - 130); }
+                if (ad > 5) { a.x += (adx / ad) * 1.1; a.y += (ady / ad) * 1.1; }
+                else if (Math.random() < 0.01) { a.tx = 160 + Math.random() * (PARK_W - 320); a.ty = 160 + Math.random() * (PARK_H - 320); }
             }
             ctx.save();
-            // Bóng
             ctx.fillStyle = 'rgba(0,0,0,0.22)';
-            ctx.beginPath(); ctx.ellipse(a.x, a.y + 4, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-            // Mèo đi bên cạnh
+            ctx.beginPath(); ctx.ellipse(a.x, a.y + 4, 17, 6, 0, 0, Math.PI * 2); ctx.fill();
             if (a.cat && global.MB_RENDERER) {
-                global.MB_RENDERER.drawCatSprite(ctx, { ...a.cat, state: 'idle', dir: 1 }, a.x + 24, a.y + 4, 0.56, false, t);
+                global.MB_RENDERER.drawCatSprite(ctx, { ...a.cat, state: 'walking', walkPhase: t * 6, dir: 1 }, a.x + 30, a.y + 6, 0.72, false, t);
             }
-            // Avatar chủ quán
             ctx.fillStyle = isMe ? '#10b981' : a.shirt;
-            ctx.beginPath(); ctx.roundRect(a.x - 11, a.y - 26, 22, 24, [10, 10, 4, 4]); ctx.fill();
+            ctx.beginPath(); ctx.roundRect(a.x - 13, a.y - 30, 26, 28, [11, 11, 5, 5]); ctx.fill();
             ctx.fillStyle = '#fde6d2';
-            ctx.beginPath(); ctx.arc(a.x, a.y - 34, 10.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(a.x, a.y - 39, 12, 0, Math.PI * 2); ctx.fill();
             if (isMe) {
-                ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(a.x, a.y - 16, 22, 0, Math.PI * 2); ctx.stroke();
+                ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(a.x, a.y - 18, 26, 0, Math.PI * 2); ctx.stroke();
             }
-            // Tên
             const tag = (a.guildTag ? `[${a.guildTag}] ` : '') + a.name;
-            ctx.font = '800 10px Quicksand, sans-serif'; ctx.textAlign = 'center';
-            ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,23,42,0.88)';
-            ctx.strokeText(tag, a.x, a.y - 49);
+            ctx.font = '800 11.5px Quicksand, sans-serif'; ctx.textAlign = 'center';
+            ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(15,23,42,0.9)';
+            ctx.strokeText(tag, a.x, a.y - 56);
             ctx.fillStyle = isMe ? '#fef08a' : '#ffffff';
-            ctx.fillText(tag, a.x, a.y - 49);
+            ctx.fillText(tag, a.x, a.y - 56);
 
-            // Bong bóng chat trên đầu
             const bText = isMe ? (parkMyBubble.until > now ? parkMyBubble.text : '') : (a.bubbleUntil > now ? a.bubble : '');
             if (bText) {
-                ctx.font = '700 10px Quicksand, sans-serif';
-                const bw = Math.min(180, ctx.measureText(bText).width + 14);
-                ctx.fillStyle = 'rgba(255,255,255,0.95)';
-                ctx.beginPath(); ctx.roundRect(a.x - bw / 2, a.y - 74, bw, 20, 8); ctx.fill();
+                ctx.font = '700 11px Quicksand, sans-serif';
+                const bw = Math.min(240, ctx.measureText(bText).width + 18);
+                ctx.fillStyle = 'rgba(255,255,255,0.96)';
+                ctx.beginPath(); ctx.roundRect(a.x - bw / 2, a.y - 84, bw, 22, 9); ctx.fill();
                 ctx.fillStyle = '#0f172a';
-                ctx.fillText(bText.slice(0, 28), a.x, a.y - 61);
+                ctx.fillText(bText.slice(0, 38), a.x, a.y - 69);
             }
             ctx.restore();
         };
@@ -3493,6 +3726,27 @@
         parkActors.forEach((a) => drawActor(a, false));
         const myName = (gs.ownerName && gs.ownerName.trim()) ? gs.ownerName.trim() : (gs.cafeName || 'Bạn');
         drawActor({ x: parkMyPos.x, y: parkMyPos.y, name: `${myName} (Bạn)`, guildTag: gs.guildTag || '', cat: myCat }, true);
+        ctx.restore();
+
+        // Minimap góc phải trên của Công Viên
+        const mmW = 136, mmH = 84, mmX = VW - mmW - 14, mmY = 66;
+        ctx.save();
+        ctx.fillStyle = 'rgba(6, 26, 16, 0.78)';
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(mmX, mmY, mmW, mmH, 10); ctx.fill(); ctx.stroke();
+        // Khu vui chơi trên minimap
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+        ctx.fillRect(mmX + (1120 / PARK_W) * mmW, mmY + (160 / PARK_H) * mmH, (560 / PARK_W) * mmW, (460 / PARK_H) * mmH);
+        // Hồ cá trên minimap
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.6)';
+        ctx.fillRect(mmX + (190 / PARK_W) * mmW, mmY + (700 / PARK_H) * mmH, (420 / PARK_W) * mmW, (240 / PARK_H) * mmH);
+        parkActors.forEach((a) => {
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath(); ctx.arc(mmX + (a.x / PARK_W) * mmW, mmY + (a.y / PARK_H) * mmH, 2.5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(mmX + (parkMyPos.x / PARK_W) * mmW, mmY + (parkMyPos.y / PARK_H) * mmH, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
 
         parkAnimId = requestAnimationFrame(loopPark);
     }
@@ -3502,30 +3756,31 @@
         const box = document.getElementById('catParkPlayerBox');
         if (!box) return;
         if (!parkSelectedPlayer) {
-            box.innerHTML = `<div class="text-xs text-amber-200/80">👆 Bấm lên bản đồ công viên để dắt mèo đi dạo, hoặc <b>bấm vào một người chơi</b> để Kết Bạn / Nhắn Riêng / Ghé Thăm / Đấu Trường!</div>
-            <div class="mt-2 text-[11px] font-bold text-emerald-300">Đang giao lưu: ${parkActors.length + 1} chủ quán</div>`;
+            box.innerHTML = `<div class="text-xs text-amber-100">👆 Bấm bất kỳ nơi nào hoặc dùng <b>WASD / Mũi tên</b> để dắt bé mèo dạo quanh <b>Công Viên Rộng Lớn</b>, ghé <b>🎡 Khu Vui Chơi Mèo</b> (góc trên phải) để nhận thưởng! • Đang có <b class="text-lime-300">${parkActors.length}</b> bạn bè ở công viên.</div>`;
             return;
         }
         const p = parkSelectedPlayer;
-        const isFr = (g.getState().friends || []).includes(p.id);
+        const isFr = (g.getState().friends || []).includes(p.id) || (g.isAdmin && g.isAdmin());
         box.innerHTML = `
-            <div class="flex items-center justify-between gap-2 mb-2">
-                <div>
-                    <div class="text-sm font-extrabold text-amber-200">${p.guildTag ? `[${g.escapeHtml(p.guildTag)}] ` : ''}${g.escapeHtml(p.name)}</div>
-                    <div class="text-[11px] text-amber-200/75">☕ ${g.escapeHtml(p.cafe.cafeName || '')} • Lv.${p.level}</div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    ${renderAvatarHtml(p.avatar || '🐱', 'w-8 h-8 text-base')}
+                    <div>
+                        <div class="text-xs font-extrabold text-amber-200">${p.guildTag ? `[${g.escapeHtml(p.guildTag)}] ` : ''}${g.escapeHtml(p.name)}</div>
+                        <div class="text-[10px] text-amber-200/75">☕ ${g.escapeHtml(p.cafe.cafeName || '')} • Lv.${p.level}</div>
+                    </div>
                 </div>
-                <button id="parkClearSelBtn" class="text-xs text-amber-300 px-2 py-1 rounded bg-white/10">✕</button>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-                <button id="parkFriendBtn" class="btn-press py-1.5 rounded-xl bg-pink-500/25 border border-pink-400/35 text-pink-100">${isFr ? '💖 Đã Kết Bạn' : '🤝 Kết Bạn'}</button>
-                <button id="parkPmBtn" class="btn-press py-1.5 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-100">💌 Nhắn Riêng</button>
-                <button id="parkVisitBtn" class="btn-press py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/35 text-emerald-100">🚪 Ghé Thăm</button>
-                <button id="parkArenaBtn" class="btn-press py-1.5 rounded-xl bg-rose-500/25 border border-rose-400/35 text-rose-100">⚔️ Thách Đấu</button>
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                    ${isFr ? `<button id="parkPmBtn" class="btn-press px-2.5 py-1 rounded-xl bg-sky-500/30 border border-sky-400/40 text-sky-100">💬 Nhắn Riêng</button>` : `<button id="parkFriendBtn" class="btn-press px-2.5 py-1 rounded-xl bg-pink-500/30 text-pink-100">🤝 Kết Bạn</button>`}
+                    <button id="parkVisitBtn" class="btn-press px-2.5 py-1 rounded-xl bg-emerald-500/30 text-emerald-100">🚪 Thăm</button>
+                    <button id="parkArenaBtn" class="btn-press px-2.5 py-1 rounded-xl bg-rose-500/30 text-rose-100">⚔️ Đấu</button>
+                    <button id="parkClearSelBtn" class="px-2 py-1 rounded-xl bg-white/10 text-amber-200">✕</button>
+                </div>
             </div>
         `;
         document.getElementById('parkClearSelBtn')?.addEventListener('click', () => { parkSelectedPlayer = null; renderParkSidebar(); });
         document.getElementById('parkFriendBtn')?.addEventListener('click', () => { addFriend(p.id, p.name); renderParkSidebar(); });
-        document.getElementById('parkPmBtn')?.addEventListener('click', () => { closeCatParkModal(); openPrivateChatWith(p.id, p.name); });
+        document.getElementById('parkPmBtn')?.addEventListener('click', () => { closeCatParkModal(); openChatHead(p.id, p.name, p.avatar, p.username); });
         document.getElementById('parkVisitBtn')?.addEventListener('click', () => { closeCatParkModal(); g.visitCafeById(p.id); });
         document.getElementById('parkArenaBtn')?.addEventListener('click', () => { closeCatParkModal(); g.openArenaModal(p.id); });
     }
@@ -3534,18 +3789,24 @@
     function bindParkControls() {
         if (parkBound) return;
         parkBound = true;
+        window.addEventListener('resize', () => { if (parkRunning) resizeParkCanvas(); });
+        document.getElementById('parkCatSelect')?.addEventListener('change', (e) => {
+            parkSelectedCatIdx = parseInt(e.target.value, 10) || 0;
+            const c = G().getCats()[parkSelectedCatIdx];
+            if (c) G().showToast(`🐱 Đã đổi sang dắt bé ${c.name} đi dạo công viên!`);
+        });
         const canvas = document.getElementById('catParkCanvas');
         canvas?.addEventListener('click', (e) => {
             const rect = canvas.getBoundingClientRect();
-            const mx = ((e.clientX - rect.left) / rect.width) * canvas.width;
-            const my = ((e.clientY - rect.top) / rect.height) * canvas.height;
-            const hit = parkActors.find((a) => Math.hypot(a.x - mx, (a.y - 18) - my) < 28);
+            const wx = (e.clientX - rect.left) + parkCam.x;
+            const wy = (e.clientY - rect.top) + parkCam.y;
+            const hit = parkActors.find((a) => Math.hypot(a.x - wx, (a.y - 20) - wy) < 34);
             if (hit) {
                 parkSelectedPlayer = hit;
                 renderParkSidebar();
             } else {
-                parkMyPos.tx = Math.max(36, Math.min(canvas.width - 36, mx));
-                parkMyPos.ty = Math.max(70, Math.min(canvas.height - 36, my));
+                parkMyPos.tx = Math.max(70, Math.min(PARK_W - 70, wx));
+                parkMyPos.ty = Math.max(90, Math.min(PARK_H - 80, wy));
             }
         });
         window.addEventListener('keydown', (e) => { if (parkRunning && document.activeElement?.tagName !== 'INPUT') parkKeys[e.code] = true; });
@@ -3558,7 +3819,7 @@
             if (!txt) return;
             parkMyBubble = { text: txt, until: Date.now() + 7000 };
             inp.value = '';
-            G().showToast('💬 Đã phát lời chào tại Công Viên Mèo!');
+            G().showToast('📢 Đã phát lời chào tại Công Viên Mèo!');
         });
         document.getElementById('closeCatParkBtn')?.addEventListener('click', closeCatParkModal);
     }
@@ -3656,14 +3917,158 @@
         }
     }
 
-    function openPrivateChatWith(targetId, targetName) {
-        activePmTarget = { id: targetId, name: targetName };
-        activeChatTab = 'pm';
-        unreadCounts.pm = 0;
-        const pop = document.getElementById('chatPopover');
-        if (pop) pop.classList.remove('hidden');
-        updateChatUnreadUI();
-        renderChatChannelUI();
+    // ------------------------------------------
+    // 3B. BONG BÓNG CHAT RIÊNG KIỂU MESSENGER / ZALO (XẾP HÀNG NGANG SANG PHẢI TỪ BONG BÓNG CHÍNH)
+    // ------------------------------------------
+    let chatHeads = []; // [{ id, name, avatar, username, unread }]
+    let activeHeadId = null; // id đang mở cửa sổ chat riêng (null = thu gọn)
+
+    function isFriendWith(targetId) {
+        const g = G();
+        if (g.isAdmin && g.isAdmin()) return true;
+        return (g.getState().friends || []).includes(targetId);
+    }
+
+    function openChatHead(targetId, targetName, targetAvatar = '🐱', targetUsername = '') {
+        const g = G();
+        if (!isFriendWith(targetId)) {
+            g.showToast('🔒 Bạn cần kết bạn trước khi nhắn tin riêng! Hãy tìm @username và bấm Kết Bạn.');
+            return;
+        }
+        const cafe = (g.getPublicCafes() || []).find((c) => c.id === targetId);
+        const av = targetAvatar || cafe?.avatar || '🐱';
+        const nm = targetName || cafe?.ownerName || cafe?.cafeName || 'Bạn Bè';
+        const un = targetUsername || cafe?.username || '';
+
+        let existing = chatHeads.find((h) => h.id === targetId);
+        if (!existing) {
+            existing = { id: targetId, name: nm, avatar: av, username: un, unread: 0 };
+            chatHeads.push(existing);
+            if (chatHeads.length > 5) chatHeads.shift();
+        } else {
+            existing.unread = 0;
+        }
+        activeHeadId = targetId;
+        document.getElementById('chatPopover')?.classList.add('hidden');
+        renderChatHeadsBar();
+        renderActiveHeadPopup();
+    }
+
+    function toggleChatHead(targetId) {
+        if (activeHeadId === targetId) {
+            activeHeadId = null; // Thu gọn bong bóng
+        } else {
+            activeHeadId = targetId;
+            const h = chatHeads.find((x) => x.id === targetId);
+            if (h) h.unread = 0;
+            document.getElementById('chatPopover')?.classList.add('hidden');
+        }
+        renderChatHeadsBar();
+        renderActiveHeadPopup();
+    }
+
+    function closeChatHead(targetId) {
+        chatHeads = chatHeads.filter((h) => h.id !== targetId);
+        if (activeHeadId === targetId) activeHeadId = null;
+        renderChatHeadsBar();
+        renderActiveHeadPopup();
+    }
+
+    function renderChatHeadsBar() {
+        const bar = document.getElementById('chatHeadsBar');
+        if (!bar) return;
+        const g = G();
+        bar.innerHTML = chatHeads.map((h) => {
+            const isActive = activeHeadId === h.id;
+            return `<div class="relative group flex-shrink-0">
+                <button type="button" data-toggle-head="${h.id}" title="${g.escapeHtml(h.name)} (@${g.escapeHtml(h.username)}) — Bấm để mở/thu gọn" class="btn-press w-11 h-11 rounded-full border-2 ${isActive ? 'border-sky-300 ring-2 ring-sky-400/60 scale-105' : 'border-amber-200/80'} bg-stone-900/90 shadow-xl overflow-hidden flex items-center justify-center text-xl">
+                    ${h.avatar && h.avatar.startsWith('data:image') ? `<img src="${h.avatar}" alt="av" class="w-full h-full object-cover" />` : g.escapeHtml(h.avatar || '🐱')}
+                </button>
+                <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-stone-950"></span>
+                ${h.unread > 0 ? `<span class="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-extrabold flex items-center justify-center border border-white">${h.unread}</span>` : ''}
+                <button type="button" data-close-head="${h.id}" title="Tắt bong bóng" class="btn-press absolute -top-1 -right-1 w-4 h-4 rounded-full bg-stone-900 border border-white/40 text-white text-[9px] font-extrabold flex items-center justify-center hover:bg-rose-600">✕</button>
+            </div>`;
+        }).join('');
+        bar.querySelectorAll('[data-toggle-head]').forEach((b) => b.addEventListener('click', () => toggleChatHead(b.dataset.toggleHead)));
+        bar.querySelectorAll('[data-close-head]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeChatHead(b.dataset.closeHead); }));
+    }
+
+    function renderActiveHeadPopup() {
+        const pop = document.getElementById('activeHeadPopup');
+        if (!pop) return;
+        const head = chatHeads.find((h) => h.id === activeHeadId);
+        if (!head) {
+            pop.classList.add('hidden');
+            pop.classList.remove('flex');
+            return;
+        }
+        pop.classList.remove('hidden');
+        pop.classList.add('flex');
+        const g = G();
+        const hdr = document.getElementById('headPopupHeader');
+        if (hdr) {
+            hdr.innerHTML = `${renderAvatarHtml(head.avatar, 'w-7 h-7 text-sm')}
+                <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-amber-100 truncate">${g.escapeHtml(head.name)}</div>
+                    <div class="text-[10px] text-emerald-300 font-bold">🟢 Đang hoạt động ${head.username ? `• @${g.escapeHtml(head.username)}` : ''}</div>
+                </div>`;
+        }
+        localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
+        const pairKey = [g.getMyId(), head.id].sort().join('__');
+        const list = (g.getPmMessages && g.getPmMessages(pairKey)) || localPmMsgs[pairKey] || [];
+        renderMessageListToBox(list, document.getElementById('headPopupMessages'));
+    }
+
+    function sendPmToTarget(targetId, targetName, text, isSticker = false, imageDataUrl = '') {
+        const g = G(), gs = g.getState();
+        if (!isFriendWith(targetId)) { g.showToast('🔒 Chỉ bạn bè mới có thể nhắn tin riêng cho nhau!'); return; }
+        const myName = (gs.ownerName && gs.ownerName.trim()) ? gs.ownerName.trim() : (gs.cafeName || 'Bạn');
+        const msg = {
+            id: 'm_' + Date.now(), senderId: g.getMyId(), sender: myName,
+            username: gs.username || '', avatar: gs.avatar || '🐱',
+            titleBadge: getPlayerTitleBadge(gs), text: text || '', isSticker: !!isSticker, image: imageDataUrl || '', ts: Date.now()
+        };
+        const pairKey = [g.getMyId(), targetId].sort().join('__');
+        localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
+        if (!localPmMsgs[pairKey]) localPmMsgs[pairKey] = [];
+        localPmMsgs[pairKey].push(msg);
+        if (localPmMsgs[pairKey].length > 50) localPmMsgs[pairKey] = localPmMsgs[pairKey].slice(-50);
+        saveSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
+        g.sendPmChatMessage && g.sendPmChatMessage(pairKey, msg);
+
+        if (activeHeadId === targetId) renderActiveHeadPopup();
+        if (activeChatTab === 'pm') renderChatChannelUI();
+
+        const targetCafe = (g.getPublicCafes() || []).find((c) => c.id === targetId);
+        if (targetCafe && targetCafe.isNpc) {
+            setTimeout(() => {
+                const replies = imageDataUrl
+                    ? ['Ôi ảnh đẹp quá trời luôn! Mèo nhà mình cũng mê lắm 📸✨', 'Cảm ơn bạn đã gửi ảnh siêu dễ thương nha! 😻🖼️']
+                    : ['Meow~ Chào bạn chủ quán! Ghé tiệm mình chơi nha 🐱☕', 'Cảm ơn bạn đã nhắn! Mèo nhà mình thích đồ chơi mới lắm ✨', 'Khi nào rảnh làm ván Đấu Trường giao lưu nhé ⚔️!'];
+                localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
+                if (!localPmMsgs[pairKey]) localPmMsgs[pairKey] = [];
+                localPmMsgs[pairKey].push({
+                    id: 'npc_' + Date.now(), senderId: targetCafe.id, sender: targetName,
+                    username: targetCafe.username || '', avatar: targetCafe.avatar || '🐱',
+                    titleBadge: getPlayerTitleBadge(targetCafe),
+                    text: replies[Math.floor(Math.random() * replies.length)], ts: Date.now()
+                });
+                saveSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
+                const head = chatHeads.find((h) => h.id === targetId);
+                if (head && activeHeadId !== targetId) { head.unread = (head.unread || 0) + 1; renderChatHeadsBar(); }
+                else if (activeHeadId === targetId) renderActiveHeadPopup();
+                notifyIncomingMessage('pm', targetName, 'Đã trả lời tin nhắn riêng của bạn!');
+                if (activeChatTab === 'pm') renderChatChannelUI();
+            }, 900);
+        }
+    }
+
+    function openPrivateChatWith(targetId, targetName, targetAvatar, targetUsername) {
+        if (!isFriendWith(targetId)) {
+            G().showToast('🔒 Bạn cần kết bạn trước khi nhắn tin riêng!');
+            return;
+        }
+        openChatHead(targetId, targetName, targetAvatar, targetUsername);
     }
 
     function switchChatTab(tab) {
@@ -3708,38 +4113,53 @@
             });
             renderGroupMessages();
         } else if (activeChatTab === 'pm') {
-            const others = (g.getPublicCafes() || []).filter((c) => c.id !== g.getMyId());
-            if (!activePmTarget && others.length) {
-                const c = others[0];
-                activePmTarget = { id: c.id, name: (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Chủ Quán') };
+            // CHỈ HIỂN THỊ BẠN BÈ ĐANG ONLINE & LỊCH SỬ CHAT KIỂU ZALO / MESSENGER!
+            const friendsIds = g.getState().friends || [];
+            const friendCafes = (g.getPublicCafes() || []).filter((c) => c.id !== g.getMyId() && (friendsIds.includes(c.id) || (g.isAdmin && g.isAdmin())));
+            localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
+
+            subBar.innerHTML = `<span class="text-[10px] text-sky-200 font-bold">💬 Bạn bè Online & Lịch sử Chat (bấm để mở bong bóng chat riêng!)</span>`;
+            if (!friendCafes.length) {
+                msgBox.innerHTML = `<div class="text-center text-xs text-amber-200/70 py-8 space-y-2">
+                    <div>🔒 Bạn chưa có bạn bè nào để nhắn tin riêng!</div>
+                    <div class="text-[11px] text-sky-300">Vào <b>🏰 Cộng Đồng → 🤝 Bạn Bè</b> để tìm đúng <b>@username</b> và kết bạn nhé!</div>
+                </div>`;
+                return;
             }
-            subBar.innerHTML = `
-                <div class="flex items-center gap-1.5 w-full">
-                    <span class="text-[10px] text-sky-300 font-bold">Với:</span>
-                    <select id="chatPmSelect" class="flex-1 min-w-0 px-2 py-0.5 rounded bg-black/45 border border-sky-400/30 text-[10px] text-white font-bold">
-                        ${others.map((c) => {
-                            const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Chủ Quán');
-                            return `<option value="${c.id}" ${activePmTarget && activePmTarget.id === c.id ? 'selected' : ''}>${g.escapeHtml(nm)} (${g.escapeHtml(c.cafeName || '')})</option>`;
-                        }).join('')}
-                    </select>
-                </div>
-            `;
-            document.getElementById('chatPmSelect')?.addEventListener('change', (e) => {
-                const sel = others.find((c) => c.id === e.target.value);
-                if (sel) {
-                    activePmTarget = { id: sel.id, name: (sel.ownerName && sel.ownerName.trim()) ? sel.ownerName.trim() : (sel.cafeName || 'Chủ Quán') };
-                    g.subscribePmChat && g.subscribePmChat(sel.id);
-                    renderPmMessages();
-                }
-            });
-            if (activePmTarget) g.subscribePmChat && g.subscribePmChat(activePmTarget.id);
-            renderPmMessages();
+            const rows = friendCafes.map((c) => {
+                const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Bạn Bè');
+                const pairKey = [g.getMyId(), c.id].sort().join('__');
+                const hist = localPmMsgs[pairKey] || [];
+                const last = hist[hist.length - 1];
+                const preview = last ? (last.image ? '🖼️ [Hình ảnh]' : (last.text || '')) : 'Bấm để bắt đầu trò chuyện...';
+                const timeStr = last ? new Date(last.ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+                return { c, nm, lastTs: last?.ts || 0, preview, timeStr };
+            }).sort((a, b) => b.lastTs - a.lastTs);
+
+            msgBox.innerHTML = rows.map((r) => `
+                <button type="button" data-open-zalo-chat="${r.c.id}" class="btn-press w-full p-2 rounded-xl bg-white/5 hover:bg-sky-500/20 border border-white/10 flex items-center justify-between gap-2 text-left">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="relative flex-shrink-0">
+                            ${renderAvatarHtml(r.c.avatar || '🐱', 'w-8 h-8 text-base')}
+                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-stone-950"></span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-amber-100 truncate">${g.escapeHtml(r.nm)} <span class="text-[10px] text-sky-300">@${g.escapeHtml(r.c.username || 'user')}</span></div>
+                            <div class="text-[10px] text-amber-200/70 truncate">${g.escapeHtml(r.preview.slice(0, 38))}</div>
+                        </div>
+                    </div>
+                    <span class="text-[9px] text-amber-200/50 whitespace-nowrap">${r.timeStr}</span>
+                </button>
+            `).join('');
+            msgBox.querySelectorAll('[data-open-zalo-chat]').forEach((b) => b.addEventListener('click', () => {
+                const target = friendCafes.find((x) => x.id === b.dataset.openZaloChat);
+                if (target) openChatHead(target.id, target.ownerName || target.cafeName, target.avatar, target.username);
+            }));
         }
     }
 
-    function renderMessageList(list) {
+    function renderMessageListToBox(list, box) {
         const g = G();
-        const box = document.getElementById('chatMessages');
         if (!box) return;
         if (!list.length) {
             box.innerHTML = `<div class="text-center text-[11px] text-amber-200/50 py-6">Chưa có tin nhắn nào. Hãy gửi lời chào, Sticker hoặc Hình Ảnh 🖼️ nhé! 🐱</div>`;
@@ -3764,6 +4184,10 @@
         }).join('');
         box.querySelectorAll('[data-lightbox-img]').forEach((img) => img.addEventListener('click', () => openImageLightbox(img.src)));
         box.scrollTop = box.scrollHeight;
+    }
+
+    function renderMessageList(list) {
+        renderMessageListToBox(list, document.getElementById('chatMessages'));
     }
 
     function renderGroupMessages() {
@@ -3807,35 +4231,8 @@
             g.sendGroupChatMessage && g.sendGroupChatMessage(activeGroupCode, msg);
             renderGroupMessages();
         } else if (activeChatTab === 'pm') {
-            if (!activePmTarget) { g.showToast('Hãy chọn người nhận tin nhắn riêng!'); return; }
-            const pairKey = [g.getMyId(), activePmTarget.id].sort().join('__');
-            localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
-            if (!localPmMsgs[pairKey]) localPmMsgs[pairKey] = [];
-            localPmMsgs[pairKey].push(msg);
-            if (localPmMsgs[pairKey].length > 40) localPmMsgs[pairKey] = localPmMsgs[pairKey].slice(-40);
-            saveSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
-            g.sendPmChatMessage && g.sendPmChatMessage(pairKey, msg);
-            renderPmMessages();
-            // Nếu chat với NPC thì NPC tự trả lời đáng yêu!
-            const targetCafe = (g.getPublicCafes() || []).find((c) => c.id === activePmTarget.id);
-            if (targetCafe && targetCafe.isNpc) {
-                setTimeout(() => {
-                    const replies = imageDataUrl
-                        ? ['Ôi ảnh đẹp quá trời luôn! Mèo nhà mình cũng mê lắm 📸✨', 'Cảm ơn bạn đã gửi ảnh siêu dễ thương nha! 😻🖼️']
-                        : ['Meow~ Chào bạn chủ quán! Ghé tiệm mình chơi nha 🐱☕', 'Cảm ơn bạn đã nhắn! Mèo nhà mình thích đồ chơi mới lắm ✨', 'Khi nào rảnh làm ván Đấu Trường giao lưu nhé ⚔️!'];
-                    localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
-                    if (!localPmMsgs[pairKey]) localPmMsgs[pairKey] = [];
-                    localPmMsgs[pairKey].push({
-                        id: 'npc_' + Date.now(), senderId: targetCafe.id, sender: activePmTarget.name,
-                        username: targetCafe.username || '', avatar: targetCafe.avatar || '🐱',
-                        titleBadge: getPlayerTitleBadge(targetCafe),
-                        text: replies[Math.floor(Math.random() * replies.length)], ts: Date.now()
-                    });
-                    saveSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
-                    notifyIncomingMessage('pm', activePmTarget.name, 'Đã trả lời tin nhắn riêng của bạn!');
-                    if (activeChatTab === 'pm') renderPmMessages();
-                }, 900);
-            }
+            if (!activePmTarget) { g.showToast('Hãy bấm vào 1 người bạn trong danh sách để mở bong bóng chat riêng!'); return; }
+            sendPmToTarget(activePmTarget.id, activePmTarget.name, text, isSticker, imageDataUrl);
         }
     }
 
@@ -3853,10 +4250,162 @@
     }
 
     // ------------------------------------------
-    // 4. TRUNG TÂM CỘNG ĐỒNG: BANG HỘI, SÀN GIAO DỊCH, BẠN BÈ, BXH ĐA HẠNG MỤC, NHẬT KÝ
+    // 4. TRUNG TÂM CỘNG ĐỒNG: BẢNG TIN (ĐĂNG BÀI/ẢNH + TẠO CỘNG ĐỒNG + ADMIN DUYỆT), BANG HỘI, SÀN, BẠN BÈ, BXH, NHẬT KÝ
     // ------------------------------------------
-    let activeCommTab = 'guild';
+    const COMM_GROUPS_KEY = 'meow_brew_comm_groups_v1';
+    const COMM_POSTS_KEY = 'meow_brew_comm_posts_v1';
+
+    let activeCommTab = 'feed';
     let activeLbCat = 'coins';
+    let activeFeedGroupId = 'comm_main';
+    let draftPostImage = '';
+
+    function loadCommGroups() {
+        return loadSharedMap(COMM_GROUPS_KEY, [
+            { id: 'comm_main', icon: '🐾', name: 'Cộng Đồng Meow Brew Chính Thức', desc: 'Chia sẻ ảnh quán đẹp, khoe mèo hiếm & kết bạn bốn phương!', creator: 'Meow Bew Tycoon' },
+            { id: 'comm_trade', icon: '💎', name: 'Hội Săn Mèo Đột Biến & Chiến Trường VN', desc: 'Kinh nghiệm lai tạo Shiny, đánh Boss & chiếm thành Việt Nam!', creator: 'Meow Bew Tycoon' }
+        ]);
+    }
+    function saveCommGroups(arr) { saveSharedMap(COMM_GROUPS_KEY, arr); }
+    function loadCommPosts() {
+        return loadSharedMap(COMM_POSTS_KEY, [
+            {
+                id: 'post_welcome', groupId: 'comm_main', authorId: 'acc_admin2k', authorName: 'Meow Bew Tycoon',
+                authorUsername: 'admin2k', authorAvatar: '👑', text: 'Chào mừng các chủ quán đến với Bảng Tin Cộng Đồng! Hãy đăng ảnh quán mèo của bạn (bài viết sẽ được Admin duyệt trước khi hiển thị công khai nhé)! 🐱☕✨',
+                image: '', approved: true, likes: 18, ts: Date.now() - 3600000
+            }
+        ]);
+    }
+    function saveCommPosts(arr) { saveSharedMap(COMM_POSTS_KEY, arr); }
+
+    function approveCommunityPost(postId) {
+        const posts = loadCommPosts();
+        const p = posts.find((x) => x.id === postId);
+        if (!p) return;
+        p.approved = true;
+        saveCommPosts(posts);
+        G().showToast('✅ Đã duyệt bài đăng lên Cộng Đồng!');
+    }
+    function deleteCommunityPost(postId) {
+        const posts = loadCommPosts().filter((x) => x.id !== postId);
+        saveCommPosts(posts);
+        G().showToast('🗑️ Đã xóa bài đăng!');
+    }
+
+    function renderFeedTab(body, g, gs) {
+        const groups = loadCommGroups();
+        if (!groups.some((gr) => gr.id === activeFeedGroupId)) activeFeedGroupId = groups[0]?.id || 'comm_main';
+        const isAdmin = g.isAdmin && g.isAdmin();
+        const allPosts = loadCommPosts().filter((p) => p.groupId === activeFeedGroupId);
+        // Bài chưa duyệt chỉ tác giả & Admin mới nhìn thấy!
+        const visiblePosts = allPosts.filter((p) => p.approved || isAdmin || p.authorId === g.getMyId()).sort((a, b) => b.ts - a.ts);
+
+        body.innerHTML = `
+            <div class="space-y-3">
+                <!-- Chọn Cộng Đồng hoặc Tạo Cộng Đồng mới -->
+                <div class="p-3 rounded-2xl bg-white/5 border border-purple-400/25 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-purple-200">🌐 Chọn Cộng Đồng (${groups.length}):</span>
+                        <button id="toggleCreateCommBtn" class="btn-press px-2.5 py-1 rounded-xl bg-purple-500/30 border border-purple-300/40 text-purple-100 text-[11px] font-extrabold">+ Tạo Cộng Đồng Mới</button>
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        ${groups.map((gr) => `
+                            <button data-pick-comm="${gr.id}" class="btn-press px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap ${gr.id === activeFeedGroupId ? 'bg-purple-400 text-slate-950' : 'bg-black/35 text-amber-100 border border-white/10'}">${gr.icon} ${g.escapeHtml(gr.name)}</button>
+                        `).join('')}
+                    </div>
+                    <div id="createCommFormBox" class="hidden pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                        <input id="newCommNameInp" maxlength="32" placeholder="Tên cộng đồng mới..." class="sm:col-span-2 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
+                        <button id="submitNewCommBtn" class="btn-press py-1.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs">✨ Tạo Ngay</button>
+                    </div>
+                </div>
+
+                <!-- Khung Đăng Bài + Đính Kèm Ảnh -->
+                <div class="p-3 rounded-2xl bg-amber-950/35 border border-amber-300/25 space-y-2">
+                    <textarea id="commPostText" rows="2" maxlength="300" placeholder="Chia sẻ khoảnh khắc quán mèo của bạn... (Bài đăng sẽ được Admin duyệt)" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white resize-none"></textarea>
+                    ${draftPostImage ? `<div class="relative inline-block"><img src="${draftPostImage}" class="max-h-28 rounded-xl border border-amber-300/40" /><button id="clearDraftImgBtn" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold">✕</button></div>` : ''}
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="btn-press px-3 py-1.5 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-extrabold cursor-pointer">
+                            🖼️ Đính Kèm Ảnh
+                            <input type="file" id="commPostImgFile" accept="image/*" class="hidden" />
+                        </label>
+                        <button id="submitCommPostBtn" class="btn-press px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-amber-950 font-extrabold text-xs">📤 Đăng Bài Lên Cộng Đồng</button>
+                    </div>
+                </div>
+
+                <!-- Danh Sách Bài Đăng -->
+                <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    ${visiblePosts.length ? visiblePosts.map((p) => `
+                        <div class="p-3 rounded-2xl border ${p.approved ? 'bg-white/5 border-white/10' : 'bg-amber-500/10 border-amber-400/40'} space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    ${renderAvatarHtml(p.authorAvatar || '🐱', 'w-7 h-7 text-sm')}
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-extrabold text-amber-100 truncate">${g.escapeHtml(p.authorName)} <span class="text-[10px] text-sky-300">@${g.escapeHtml(p.authorUsername || 'user')}</span></div>
+                                        <div class="text-[9px] text-amber-200/55">${new Date(p.ts).toLocaleString('vi-VN')}</div>
+                                    </div>
+                                </div>
+                                ${p.approved ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">✅ Đã duyệt</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[10px] font-bold">⏳ Chờ Admin duyệt</span>'}
+                            </div>
+                            <div class="text-xs text-amber-50 whitespace-pre-wrap break-words">${g.escapeHtml(p.text)}</div>
+                            ${p.image ? `<img data-post-lb="1" src="${p.image}" class="max-h-52 rounded-xl border border-amber-300/30 cursor-pointer object-cover" />` : ''}
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <button data-like-post="${p.id}" class="btn-press px-2.5 py-1 rounded-lg bg-pink-500/20 text-pink-200 text-[11px] font-bold">❤️ Thích (${p.likes || 0})</button>
+                                ${isAdmin ? `<div class="flex gap-1.5">
+                                    ${!p.approved ? `<button data-adm-approve="${p.id}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-extrabold">✅ Duyệt</button>` : ''}
+                                    <button data-adm-delpost="${p.id}" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/30 text-rose-200 text-[10px] font-bold">🗑️ Xóa</button>
+                                </div>` : ''}
+                            </div>
+                        </div>
+                    `).join('') : '<div class="text-center text-xs text-amber-200/60 py-6">Chưa có bài viết nào được duyệt trong cộng đồng này. Hãy là người đầu tiên đăng bài!</div>'}
+                </div>
+            </div>
+        `;
+
+        document.getElementById('toggleCreateCommBtn')?.addEventListener('click', () => document.getElementById('createCommFormBox')?.classList.toggle('hidden'));
+        document.getElementById('submitNewCommBtn')?.addEventListener('click', () => {
+            const nm = (document.getElementById('newCommNameInp')?.value || '').trim();
+            if (nm.length < 3) { g.showToast('Tên cộng đồng cần ít nhất 3 ký tự!'); return; }
+            const list = loadCommGroups();
+            const nid = 'comm_' + Date.now();
+            list.push({ id: nid, icon: '🌟', name: nm, desc: 'Cộng đồng do chủ quán tạo!', creator: gs.ownerName || gs.username });
+            saveCommGroups(list);
+            activeFeedGroupId = nid;
+            g.showToast(`🎉 Đã tạo cộng đồng "${nm}"!`);
+            renderCommunityModal();
+        });
+        body.querySelectorAll('[data-pick-comm]').forEach((b) => b.addEventListener('click', () => { activeFeedGroupId = b.dataset.pickComm; renderCommunityModal(); }));
+        document.getElementById('commPostImgFile')?.addEventListener('change', async (e) => {
+            const f = e.target.files?.[0]; e.target.value = '';
+            if (!f) return;
+            try { draftPostImage = await compressImageFile(f, 520, 0.74); renderCommunityModal(); } catch (_) { g.showToast('Không đọc được ảnh!'); }
+        });
+        document.getElementById('clearDraftImgBtn')?.addEventListener('click', () => { draftPostImage = ''; renderCommunityModal(); });
+        document.getElementById('submitCommPostBtn')?.addEventListener('click', () => {
+            const txt = (document.getElementById('commPostText')?.value || '').trim();
+            if (!txt && !draftPostImage) { g.showToast('Hãy nhập nội dung hoặc đính kèm ảnh!'); return; }
+            const posts = loadCommPosts();
+            posts.unshift({
+                id: 'p_' + Date.now(), groupId: activeFeedGroupId,
+                authorId: g.getMyId(), authorName: gs.ownerName || gs.cafeName || 'Chủ Quán',
+                authorUsername: gs.username || '', authorAvatar: gs.avatar || '🐱',
+                text: txt, image: draftPostImage || '',
+                approved: !!isAdmin, // Admin đăng duyệt luôn, user thường chờ Admin duyệt!
+                likes: 0, ts: Date.now()
+            });
+            saveCommPosts(posts);
+            draftPostImage = '';
+            g.showToast(isAdmin ? '✅ Đã đăng bài lên cộng đồng!' : '⏳ Đã gửi bài đăng! Đang chờ Admin duyệt hiển thị công khai.');
+            renderCommunityModal();
+        });
+        body.querySelectorAll('[data-post-lb]').forEach((img) => img.addEventListener('click', () => openImageLightbox(img.src)));
+        body.querySelectorAll('[data-like-post]').forEach((b) => b.addEventListener('click', () => {
+            const posts = loadCommPosts();
+            const p = posts.find((x) => x.id === b.dataset.likePost);
+            if (p) { p.likes = (p.likes || 0) + 1; saveCommPosts(posts); renderCommunityModal(); }
+        }));
+        body.querySelectorAll('[data-adm-approve]').forEach((b) => b.addEventListener('click', () => { approveCommunityPost(b.dataset.admApprove); renderCommunityModal(); }));
+        body.querySelectorAll('[data-adm-delpost]').forEach((b) => b.addEventListener('click', () => { deleteCommunityPost(b.dataset.admDelpost); renderCommunityModal(); }));
+    }
 
     const DEMO_GUILDS = [
         { id: 'g_hoangsa', name: 'Liên Minh Biển Đông', tag: 'VN🌊', level: 4, members: 28, power: 18500, region: 'Biển Đảo & Miền Trung' },
@@ -3881,7 +4430,7 @@
         g.saveGameOnline(true);
     }
 
-    function openCommunityModal(tab = 'guild') {
+    function openCommunityModal(tab = 'feed') {
         activeCommTab = tab;
         document.getElementById('communityModal').classList.replace('hidden', 'flex');
         renderCommunityModal();
@@ -3893,9 +4442,10 @@
     function renderCommunityModal() {
         const g = G(), gs = g.getState();
         const tabs = [
+            { id: 'feed', label: '📰 Bảng Tin' },
+            { id: 'friends', label: '🤝 Bạn Bè & Tặng Mèo' },
             { id: 'guild', label: '🏰 Bang Hội' },
             { id: 'market', label: '⚖️ Sàn Giao Dịch' },
-            { id: 'friends', label: '🤝 Bạn Bè & Mượn Mèo' },
             { id: 'leaderboard', label: '🏆 BXH & Danh Hiệu' },
             { id: 'logs', label: '📊 Nhật Ký' }
         ];
@@ -3912,7 +4462,8 @@
 
         const body = document.getElementById('commModalBody');
         if (!body) return;
-        if (activeCommTab === 'guild') renderGuildTab(body, g, gs);
+        if (activeCommTab === 'feed') renderFeedTab(body, g, gs);
+        else if (activeCommTab === 'guild') renderGuildTab(body, g, gs);
         else if (activeCommTab === 'market') renderMarketTab(body, g, gs);
         else if (activeCommTab === 'friends') renderFriendsTab(body, g, gs);
         else if (activeCommTab === 'leaderboard') renderLeaderboardTab(body, g, gs);
@@ -4078,13 +4629,12 @@
         const pendingGifts = g.getMyPendingCatGifts ? g.getMyPendingCatGifts() : [];
         const myCats = g.getCats();
 
-        // Kết quả tìm kiếm theo @username hoặc tên chủ quán
+        // QUYỀN RIÊNG TƯ: Chỉ tìm CHÍNH XÁC theo @username mới nhìn thấy người lạ khi chưa kết bạn!
         const cleanQ = friendSearchQuery.trim().replace(/^@/, '').toLowerCase();
-        const searchHits = cleanQ ? allOthers.filter((c) =>
-            (c.username || '').toLowerCase().includes(cleanQ) ||
-            (c.ownerName || '').toLowerCase().includes(cleanQ) ||
-            (c.cafeName || '').toLowerCase().includes(cleanQ)
-        ) : [];
+        const searchHits = cleanQ ? allOthers.filter((c) => {
+            const un = (c.username || '').toLowerCase();
+            return un === cleanQ || (cleanQ.length >= 2 && un.includes(cleanQ));
+        }) : [];
 
         body.innerHTML = `
             <div class="space-y-3">
@@ -4145,9 +4695,8 @@
                                         </div>
                                     </div>
                                     <div class="flex gap-1">
-                                        ${isFr ? '<span class="px-2 py-1 rounded-lg bg-pink-500/20 text-pink-200 text-[10px] font-bold">💖 Bạn</span>' : `<button data-add-fr="${c.id}" data-add-name="${g.escapeHtml(nm)}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-extrabold">+ Kết Bạn</button>`}
-                                        <button data-open-gift-cat="${c.id}" class="btn-press px-2 py-1 rounded-lg bg-pink-500/30 text-pink-100 text-[10px] font-extrabold">🎁 Tặng Mèo</button>
-                                        <button data-pm-fr="${c.id}" data-pm-name="${g.escapeHtml(nm)}" class="btn-press px-2 py-1 rounded-lg bg-sky-500/25 text-sky-100 text-[10px] font-bold">💌</button>
+                                        ${isFr ? `<button data-open-gift-cat="${c.id}" class="btn-press px-2 py-1 rounded-lg bg-pink-500/30 text-pink-100 text-[10px] font-extrabold">🎁 Tặng Mèo</button>
+                                        <button data-pm-fr="${c.id}" data-pm-name="${g.escapeHtml(nm)}" class="btn-press px-2 py-1 rounded-lg bg-sky-500/25 text-sky-100 text-[10px] font-bold">💬 Nhắn Tin</button>` : `<button data-add-fr="${c.id}" data-add-name="${g.escapeHtml(nm)}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-extrabold">+ Kết Bạn</button>`}
                                     </div>
                                 </div>`;
                             }).join('')}
@@ -4188,18 +4737,8 @@
                     }).join('') : '<div class="text-xs text-amber-200/60">Chưa có bạn bè. Nhập @username ở trên để tìm và kết bạn nhé!</div>'}
                 </div>
 
-                <div class="text-xs font-extrabold text-amber-200 mt-2">🌟 Gợi Ý Kết Bạn Online:</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto">
-                    ${allOthers.filter((c) => !friends.includes(c.id)).slice(0, 12).map((c) => {
-                        const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Chủ Quán');
-                        return `<div class="p-2 rounded-xl bg-black/30 flex items-center justify-between gap-2 text-xs">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                ${renderAvatarHtml(c.avatar || '🐱', 'w-6 h-6 text-xs')}
-                                <span class="truncate font-bold text-amber-100">${g.escapeHtml(nm)} <span class="text-[10px] text-sky-300">@${g.escapeHtml(c.username || 'user')}</span></span>
-                            </div>
-                            <button data-add-fr="${c.id}" data-add-name="${g.escapeHtml(nm)}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-200 text-[10px] font-bold whitespace-nowrap">+ Kết Bạn</button>
-                        </div>`;
-                    }).join('')}
+                <div class="p-2.5 rounded-xl bg-black/30 border border-white/10 text-[11px] text-amber-200/75">
+                    🔒 <b>Quyền Riêng Tư:</b> Người chưa kết bạn sẽ không hiển thị công khai — chỉ tìm theo đúng <b>@username</b> phía trên mới thấy nhau và chỉ khi đã kết bạn mới nhắn tin riêng được!
                 </div>
             </div>
         `;
@@ -4362,7 +4901,57 @@
         document.getElementById('chatImageLightbox')?.addEventListener('click', () => {
             document.getElementById('chatImageLightbox')?.classList.replace('flex', 'hidden');
         });
+        document.getElementById('headMinimizeBtn')?.addEventListener('click', () => { activeHeadId = null; renderChatHeadsBar(); renderActiveHeadPopup(); });
+        document.getElementById('headCloseBtn')?.addEventListener('click', () => { if (activeHeadId) closeChatHead(activeHeadId); });
+        document.getElementById('headPopupForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const inp = document.getElementById('headPopupInput');
+            const txt = (inp?.value || '').trim();
+            const head = chatHeads.find((h) => h.id === activeHeadId);
+            if (!txt || !head) return;
+            inp.value = '';
+            sendPmToTarget(head.id, head.name, txt, false, '');
+        });
+        document.getElementById('headImageBtn')?.addEventListener('click', () => document.getElementById('headImageInput')?.click());
+        document.getElementById('headImageInput')?.addEventListener('change', async (e) => {
+            const f = e.target.files?.[0]; e.target.value = '';
+            const head = chatHeads.find((h) => h.id === activeHeadId);
+            if (!f || !head) return;
+            try {
+                const dataUrl = await compressImageFile(f, 420, 0.74);
+                sendPmToTarget(head.id, head.name, '', false, dataUrl);
+                G().showToast('🖼️ Đã gửi hình ảnh trong bong bóng chat riêng!');
+            } catch (_) {}
+        });
         document.getElementById('closeCommBtn')?.addEventListener('click', closeCommunityModal);
+    }
+
+    function getAllChatLogsForUser(targetUserId, targetUsername) {
+        const res = [];
+        // 1. Global chat
+        const gChat = loadSharedMap('meow_brew_shared_global_v1', []);
+        gChat.forEach((m) => {
+            if (m.senderId === targetUserId || (targetUsername && m.username === targetUsername)) {
+                res.push({ ch: '🌍 Server', ...m });
+            }
+        });
+        // 2. Group chats
+        const grMap = loadSharedMap(SHARED_GROUP_CHAT_KEY, {});
+        Object.entries(grMap).forEach(([code, arr]) => {
+            (arr || []).forEach((m) => {
+                if (m.senderId === targetUserId || (targetUsername && m.username === targetUsername)) {
+                    res.push({ ch: `👥 Nhóm ${code}`, ...m });
+                }
+            });
+        });
+        // 3. PM chats
+        const pmMap = loadSharedMap(SHARED_PM_CHAT_KEY, {});
+        Object.entries(pmMap).forEach(([pairKey, arr]) => {
+            if (pairKey.includes(targetUserId)) {
+                (arr || []).forEach((m) => res.push({ ch: `💌 PM (${pairKey})`, ...m }));
+            }
+        });
+        return res.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     }
 
     global.MB_SOCIAL = {
@@ -4375,6 +4964,8 @@
         openCommunityModal,
         closeCommunityModal,
         openPrivateChatWith,
+        openChatHead,
+        renderChatHeadsBar,
         switchChatTab,
         renderChatChannelUI,
         renderMessageList,
@@ -4384,6 +4975,10 @@
         notifyIncomingMessage,
         updateChatUnreadUI,
         addFriend,
+        loadCommPosts,
+        approveCommunityPost,
+        deleteCommunityPost,
+        getAllChatLogsForUser,
         initSocialBindings,
         getActiveChatTab: () => activeChatTab,
         clearActiveTabUnread: () => { unreadCounts[activeChatTab] = 0; updateChatUnreadUI(); }
@@ -5253,6 +5848,7 @@
     const ctx = canvas ? canvas.getContext('2d') : null;
     let cw = window.innerWidth, ch = window.innerHeight;
     let customers = [];
+    let staffActors = [];
     let particles = [];
     let floatTexts = [];
     let toyYarnObj = { x: 260, y: 420, vx: 0, vy: 0, angle: 0 };
@@ -5593,6 +6189,147 @@
     const ACTIVE_ACCOUNT_KEY = 'meow_brew_active_acc_v1';
     const GIFT_INBOX_KEY = 'meow_brew_gift_inbox_v1';
     const SHARED_GLOBAL_CHAT_KEY = 'meow_brew_shared_global_v1';
+    const ADMIN_REVENUE_KEY = 'meow_brew_admin_revenue_v1';
+    const ADMIN_USERNAME = 'admin2k';
+    const ADMIN_DISPLAY_NAME = 'Meow Bew Tycoon';
+
+    function isAdmin() {
+        return gameState.username === ADMIN_USERNAME || !!gameState.isAdmin;
+    }
+
+    function normalizeCafeName(n) {
+        return String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function isCafeNameTaken(cafeName, exceptUsername = '') {
+        const target = normalizeCafeName(cafeName);
+        if (!target) return false;
+        const exc = normalizeUsername(exceptUsername);
+        // Kiểm tra trùng với các tài khoản đã đăng ký
+        const accs = Object.values(getAccountsIndex());
+        for (const a of accs) {
+            if (!a || normalizeUsername(a.username) === exc) continue;
+            if (normalizeCafeName(a.cafeName) === target) return true;
+        }
+        // Kiểm tra trùng với NPC
+        for (const npc of (D().NPC_DEMO_CAFES || [])) {
+            if (normalizeCafeName(npc.cafeName) === target) return true;
+        }
+        return false;
+    }
+
+    function loadAdminRevenue() {
+        try { const r = localStorage.getItem(ADMIN_REVENUE_KEY); return r ? JSON.parse(r) : { total: 0, logs: [] }; } catch (_) { return { total: 0, logs: [] }; }
+    }
+    function recordUserSpendingToAdmin(amount, reason = 'Chi tiêu trong game') {
+        const amt = Math.round(amount || 0);
+        if (amt <= 0 || isAdmin()) return;
+        gameState.totalSpent = (gameState.totalSpent || 0) + amt;
+        const rev = loadAdminRevenue();
+        rev.total = (rev.total || 0) + amt;
+        rev.logs = rev.logs || [];
+        rev.logs.unshift({
+            username: gameState.username || 'khach',
+            ownerName: gameState.ownerName || gameState.cafeName || 'Người chơi',
+            amount: amt, reason, ts: Date.now()
+        });
+        if (rev.logs.length > 80) rev.logs.length = 80;
+        try { localStorage.setItem(ADMIN_REVENUE_KEY, JSON.stringify(rev)); } catch (_) {}
+    }
+
+    // Theo dõi tự động mọi khoản chi tiêu Xu của người chơi -> chuyển 100% về Quỹ Doanh Thu Admin, đồng thời giữ Vàng Admin luôn vô hạn!
+    let lastObservedCoins = 350;
+    function syncAdminCoinsAndSpending() {
+        if (isAdmin()) {
+            gameState.coins = 999999999;
+            lastObservedCoins = gameState.coins;
+            return;
+        }
+        const cur = Math.floor(gameState.coins || 0);
+        if (lastObservedCoins > cur && (lastObservedCoins - cur) < 500000) {
+            recordUserSpendingToAdmin(lastObservedCoins - cur, 'Giao dịch / Mua sắm');
+        }
+        lastObservedCoins = cur;
+    }
+
+    function buildFullAdminPayload() {
+        const st = defaultGameState();
+        st.username = ADMIN_USERNAME;
+        st.isAdmin = true;
+        st.ownerName = ADMIN_DISPLAY_NAME;
+        st.cafeName = 'Meow Bew Tycoon Palace';
+        st.avatar = '👑';
+        st.starterCreated = true;
+        st.coins = 999999999;
+        st.level = 30;
+        st.exp = 0;
+        st.expToNext = 99999;
+        st.expansionLevel = 5;
+        st.starRating = 5.0;
+        st.mergeCharms = 999;
+        st.spinTickets = 999;
+        st.mythicShards = 99;
+        st.ownedToys = (D().SHOP_CATALOG.toys || []).map((x) => x.id);
+        st.ownedGear = (D().SHOP_CATALOG.gear || []).map((x) => x.id);
+        st.placedItems = [...st.ownedToys.slice(0, 18), ...st.ownedGear.slice(0, 18)];
+        st.ownedStaff = (D().SHOP_CATALOG.staff || []).map((x) => x.id);
+        st.ownedSpaces = (D().SHOP_CATALOG.spaces || []).map((x) => x.id);
+        st.ownedCostumes = (D().CAT_COSTUMES || []).map((x) => x.id);
+        st.ownedTraps = (D().ANTI_THEFT_TRAPS || []).map((x) => x.id);
+        st.ownedPets = (D().SUPPORT_PETS || []).map((x) => x.id);
+        st.runeBag = { rune_vamp: 50, rune_crit: 50, rune_dodge: 50, rune_thorns: 50, rune_titan: 50 };
+        st.aiAssistant = { unlocked: true, autoFarm: true, autoQuest: true, autoTrain: true, autoExp: true };
+        st.discoveredBreeds = (D().SHOP_CATALOG.cats || []).map((c) => c.id);
+        st.ownedTerritories = (D().VIETNAM_PROVINCES || []).map((p) => p.id);
+        const allCats = (D().SHOP_CATALOG.cats || []).map((cfg, idx) => ({
+            id: 'adm_cat_' + idx, breedId: cfg.id, name: cfg.name, rarity: cfg.rarity || 'legendary',
+            tier: 10, mutation: idx % 3 === 0 ? 'shiny' : '', costume: (D().CAT_COSTUMES[idx % D().CAT_COSTUMES.length]?.id || ''),
+            runes: ['rune_vamp', 'rune_crit', 'rune_titan'],
+            fur: cfg.fur, secondary: cfg.secondary, patchDark: cfg.patchDark || '', belly: cfg.belly,
+            collar: '#fbbf24', pattern: cfg.pattern, earType: cfg.earType || 'normal', shortLegs: !!cfg.shortLegs,
+            hunger: 100, hygiene: 100, happiness: 100, bonusHp: 500, bonusAtk: 150
+        }));
+        return { userId: 'acc_' + ADMIN_USERNAME, state: st, cats: allCats };
+    }
+
+    function ensureAdminAccountExists() {
+        const idx = getAccountsIndex();
+        if (!idx[ADMIN_USERNAME]) {
+            const full = buildFullAdminPayload();
+            idx[ADMIN_USERNAME] = {
+                username: ADMIN_USERNAME,
+                userId: full.userId,
+                isAdmin: true,
+                passwordHash: hashPassword('Gdcrone1@', ADMIN_USERNAME),
+                ownerName: ADMIN_DISPLAY_NAME,
+                cafeName: full.state.cafeName,
+                avatar: '👑',
+                level: 30,
+                coins: 999999999,
+                cats: full.cats.slice(0, 8),
+                createdAt: Date.now()
+            };
+            saveAccountsIndex(idx);
+            try { localStorage.setItem(`meow_brew_save_acc_${ADMIN_USERNAME}`, JSON.stringify(full)); } catch (_) {}
+        }
+    }
+
+    function getBanStatusText(acc) {
+        if (!acc || !acc.bannedUntil) return '';
+        if (acc.bannedUntil === -1) return `Vĩnh viễn (${acc.banReason || 'Vi phạm quy định'})`;
+        if (acc.bannedUntil > Date.now()) {
+            const leftMin = Math.max(1, Math.ceil((acc.bannedUntil - Date.now()) / 60000));
+            const label = leftMin >= 1440 ? `${Math.ceil(leftMin / 1440)} ngày` : (leftMin >= 60 ? `${Math.ceil(leftMin / 60)} giờ` : `${leftMin} phút`);
+            return `Còn ${label} (${acc.banReason || 'Vi phạm quy định'})`;
+        }
+        return '';
+    }
+
+    function getVisiblePlayers() {
+        if (isAdmin()) return publicCafes;
+        const fr = gameState.friends || [];
+        return publicCafes.filter((c) => c.id === myUserId || fr.includes(c.id));
+    }
 
     function normalizeUsername(u) {
         return String(u || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
@@ -5626,6 +6363,7 @@
             avatar: gameState.avatar || '🐱',
             level: gameState.level || 1,
             coins: Math.floor(gameState.coins || 0),
+            totalSpent: Math.floor(gameState.totalSpent || 0),
             provinceId: gameState.provinceId || 'vn_hanoi',
             lat: gameState.lat || 21.0285,
             lng: gameState.lng || 105.8542,
@@ -5746,7 +6484,31 @@
             if (!Array.isArray(gameState.placedItems)) gameState.placedItems = [...(gameState.ownedToys || []), ...(gameState.ownedGear || [])].slice(0, 12);
             myCats = (Array.isArray(parsed.cats) && parsed.cats.length) ? parsed.cats.map(hydrateCatRuntime) : [];
             selectedCatId = myCats[0]?.id || null;
-            return true;
+            // Áp dụng các quà Admin tặng đang chờ (Xu / Vật Dụng) nếu có
+        if (clean) {
+            const pMap = loadGiftInboxMap();
+            const bonusKey = `admin_bonus_${clean}`;
+            const bonuses = pMap[bonusKey] || [];
+            if (bonuses.length) {
+                bonuses.forEach((b) => {
+                    if (b.coins) gameState.coins = (gameState.coins || 0) + b.coins;
+                    if (b.itemId) {
+                        const isToy = (D().SHOP_CATALOG.toys || []).some((x) => x.id === b.itemId);
+                        const isGear = (D().SHOP_CATALOG.gear || []).some((x) => x.id === b.itemId);
+                        const isCos = (D().CAT_COSTUMES || []).some((x) => x.id === b.itemId);
+                        if (isToy && !(gameState.ownedToys || []).includes(b.itemId)) { gameState.ownedToys.push(b.itemId); if (!gameState.placedItems.includes(b.itemId)) gameState.placedItems.push(b.itemId); }
+                        else if (isGear && !(gameState.ownedGear || []).includes(b.itemId)) { gameState.ownedGear.push(b.itemId); if (!gameState.placedItems.includes(b.itemId)) gameState.placedItems.push(b.itemId); }
+                        else if (isCos && !(gameState.ownedCostumes || []).includes(b.itemId)) { gameState.ownedCostumes.push(b.itemId); }
+                        else if (b.itemId === 'charm') gameState.mergeCharms = (gameState.mergeCharms || 0) + 5;
+                    }
+                    addActivityLog(`🎁 Nhận quà từ hệ thống ${ADMIN_DISPLAY_NAME}: ${b.label || 'Quà VIP'}!`);
+                });
+                delete pMap[bonusKey];
+                saveGiftInboxMap(pMap);
+            }
+        }
+        lastObservedCoins = Math.floor(gameState.coins || 0);
+        return true;
         } catch (_) { return false; }
     }
 
@@ -6035,7 +6797,123 @@
         box.querySelectorAll('[data-serve-id]').forEach((b) => b.addEventListener('click', () => serveCustomer(b.dataset.serveId, false)));
     }
 
+    function syncStaffActors() {
+        const viewSt = isVisiting && visitedCafe ? visitedCafe : gameState;
+        const owned = (viewSt.ownedStaff || []).slice(0, 10);
+        const barPos = getFurniturePos('bar');
+        const splitY = ch * 0.54;
+        // Giữ nguyên các nhân viên đang có, thêm nhân viên mới thuê
+        const map = new Map(staffActors.map((a) => [a.id, a]));
+        const next = [];
+        owned.forEach((sid, idx) => {
+            if (map.has(sid)) { next.push(map.get(sid)); return; }
+            const cfg = (D().SHOP_CATALOG.staff || []).find((s) => s.id === sid) || { id: sid, name: 'Nhân Viên', icon: '👨‍🍳' };
+            const isGuard = sid.includes('guard') || sid.includes('agent') || (cfg.name || '').toLowerCase().includes('bảo vệ') || (cfg.name || '').toLowerCase().includes('đặc vụ');
+            const isCleaner = sid.includes('clean') || sid.includes('maid') || (cfg.name || '').toLowerCase().includes('tạp vụ') || (cfg.name || '').toLowerCase().includes('chăm');
+            const roleType = isGuard ? 'guard' : (isCleaner ? 'cleaner' : 'barista');
+            const shortName = (cfg.name || 'Nhân Viên').split(' ').slice(0, 2).join(' ');
+            next.push({
+                id: sid, roleType, shortName, icon: cfg.icon || '👨‍🍳',
+                uniformColor: roleType === 'guard' ? '#1e3a8a' : (roleType === 'cleaner' ? '#0f766e' : ['#92400e', '#7c2d12', '#b45309', '#be185d'][idx % 4]),
+                hairColor: ['#292524', '#451a03', '#78350f', '#1e293b'][idx % 4],
+                x: barPos.x + (idx % 3 - 1) * 32,
+                y: splitY + 34 + (idx % 2) * 26,
+                tx: barPos.x + (idx % 3 - 1) * 32,
+                ty: splitY + 34,
+                dir: 1, state: 'brewing', stateTimer: 1.5 + idx * 0.4,
+                targetCustId: null, carryingIcon: '', walkPhase: idx, seed: idx * 1.7
+            });
+        });
+        staffActors = next;
+    }
+
+    function updateStaffSimulation(dt) {
+        syncStaffActors();
+        if (!staffActors.length) return;
+        const barPos = getFurniturePos('bar');
+        const splitY = ch * 0.54;
+        const noStaff = activeEvents.noStaffLeft > 0;
+
+        staffActors.forEach((st, idx) => {
+            if (noStaff && !isVisiting) {
+                st.state = 'idle';
+                return;
+            }
+            const dx = st.tx - st.x, dy = st.ty - st.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > 7) {
+                const spd = st.state === 'delivering' ? 115 : 68;
+                st.x += (dx / dist) * spd * dt;
+                st.y += (dy / dist) * spd * dt;
+                st.dir = dx >= 0 ? 1 : -1;
+                st.walkPhase += dt * (st.state === 'delivering' ? 13 : 8);
+                return;
+            }
+
+            if (st.roleType === 'barista' && !isVisiting) {
+                if (st.state === 'delivering') {
+                    // Đã đi tới bàn khách -> giao ly nước!
+                    const cust = customers.find((c) => c.id === st.targetCustId);
+                    if (cust) serveCustomer(cust.id, true);
+                    st.targetCustId = null; st.carryingIcon = '';
+                    st.state = 'returning';
+                    st.tx = barPos.x + ((idx % 3) - 1) * 28;
+                    st.ty = splitY + 26 + (idx % 2) * 14;
+                } else if (st.state === 'returning') {
+                    st.state = 'brewing';
+                    st.stateTimer = 1.4;
+                } else {
+                    st.stateTimer -= dt;
+                    if (st.stateTimer <= 0) {
+                        // Tìm khách chưa có nhân viên giao nước
+                        const claimedIds = new Set(staffActors.map((a) => a.targetCustId).filter(Boolean));
+                        const nextCust = customers.find((c) => !claimedIds.has(c.id));
+                        if (nextCust) {
+                            st.state = 'delivering';
+                            st.targetCustId = nextCust.id;
+                            st.carryingIcon = nextCust.drink?.icon || '☕';
+                            st.tx = nextCust.x - 18;
+                            st.ty = nextCust.y + 6;
+                        } else {
+                            st.state = 'brewing';
+                            st.stateTimer = 1.2;
+                        }
+                    }
+                }
+            } else if (st.roleType === 'cleaner' && !isVisiting) {
+                st.stateTimer -= dt;
+                if (st.stateTimer <= 0) {
+                    const needy = myCats.find((c) => c.hygiene < 80 || c.hunger < 80);
+                    if (needy) {
+                        st.state = 'caring';
+                        st.tx = needy.x + 22; st.ty = needy.y;
+                        needy.hygiene = clamp(needy.hygiene + 16, 0, 100);
+                        needy.hunger = clamp(needy.hunger + 14, 0, 100);
+                        spawnBurst(needy.x, needy.y - 24, '🫧', 3);
+                        st.stateTimer = 3.2;
+                    } else {
+                        st.state = 'patrol';
+                        st.tx = rand(cw * 0.14, cw * 0.86);
+                        st.ty = rand(splitY + 55, ch - 85);
+                        st.stateTimer = 3.5;
+                    }
+                }
+            } else {
+                // Bảo vệ / Đặc vụ / hoặc khi đang đi thăm quán khác: đi tuần tra mượt mà
+                st.stateTimer -= dt;
+                if (st.stateTimer <= 0) {
+                    st.state = 'patrol';
+                    st.tx = rand(cw * 0.12, cw * 0.88);
+                    st.ty = rand(splitY + 48, ch - 82);
+                    st.stateTimer = rand(2.5, 4.8);
+                }
+            }
+        });
+    }
+
     function updateSimulation(dt, time) {
+        updateStaffSimulation(dt);
         const splitY = ch * 0.54;
         const activeCats = isVisiting && visitedCafe ? (visitedCafe._rtCats || []) : myCats;
         const viewSt = isVisiting && visitedCafe ? visitedCafe : gameState;
@@ -6157,6 +7035,9 @@
                     ctx.restore();
                 });
             }
+
+            // Vẽ NHÂN VIÊN đi lại pha chế, bưng khay giao nước & bảo vệ!
+            if (R().drawStaffActors) R().drawStaffActors(ctx, staffActors, time);
 
             // Vẽ TẤT CẢ Mèo (sắp xếp theo Y, dùng Offscreen Sprite Cache -> 60 FPS kể cả 100+ mèo!)
             const activeCats = isVisiting && visitedCafe ? (visitedCafe._rtCats || []) : myCats;
@@ -6925,17 +7806,24 @@
         document.getElementById('worldModal').classList.replace('hidden', 'flex');
         const box = document.getElementById('worldCafesList');
         if (!box) return;
-        const others = publicCafes.filter((c) => c.id !== myUserId);
+        const others = getVisiblePlayers().filter((c) => c.id !== myUserId);
+        if (!others.length) {
+            box.innerHTML = `<div class="text-center text-xs text-amber-200/70 py-6">🔒 Chưa có bạn bè để ghé thăm! Vào <b>🏰 Cộng Đồng → 🤝 Bạn Bè</b> tìm đúng <b>@username</b> để kết bạn trước nhé!</div>`;
+            return;
+        }
         box.innerHTML = others.map((c) => {
             const owner = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : c.cafeName;
             return `<div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
-                <div>
-                    <div class="text-xs font-extrabold text-amber-100">${escapeHtml(c.cafeName)} <span class="text-amber-300">Lv.${c.level || 1}</span></div>
-                    <div class="text-[10px] text-amber-200/75">👤 Chủ quán: <b>${escapeHtml(owner)}</b> • 🐱 ${(c.cats || []).length} mèo • ❤️ ${c.likes || 0}</div>
+                <div class="flex items-center gap-2 min-w-0">
+                    ${global.MB_SOCIAL ? global.MB_SOCIAL.renderAvatarHtml(c.avatar || '🐱', 'w-8 h-8 text-base') : ''}
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-amber-100 truncate">${escapeHtml(c.cafeName)} <span class="text-amber-300">Lv.${c.level || 1}</span></div>
+                        <div class="text-[10px] text-amber-200/75 truncate">👤 ${escapeHtml(owner)} (@${escapeHtml(c.username || 'user')}) • 🐱 ${(c.cats || []).length} mèo</div>
+                    </div>
                 </div>
                 <div class="flex gap-1.5">
                     <button data-visit-w="${c.id}" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">🚪 Ghé Thăm</button>
-                    <button data-pm-w="${c.id}" data-pm-name="${escapeHtml(owner)}" class="btn-press px-2.5 py-1.5 rounded-xl bg-sky-500/25 text-sky-100 font-bold text-xs">💌</button>
+                    <button data-pm-w="${c.id}" data-pm-name="${escapeHtml(owner)}" class="btn-press px-2.5 py-1.5 rounded-xl bg-sky-500/25 text-sky-100 font-bold text-xs">💬</button>
                 </div>
             </div>`;
         }).join('');
@@ -6944,14 +7832,20 @@
     }
 
     function refreshOnlineUI() {
+        const visible = getVisiblePlayers();
         const countEl = document.getElementById('chatOnlineCountBadge');
-        if (countEl) countEl.textContent = String(publicCafes.length);
+        if (countEl) countEl.textContent = String(visible.length);
         const strip = document.getElementById('chatOnlineStrip');
         if (strip) {
-            strip.innerHTML = publicCafes.slice(0, 8).map((c) => {
+            const others = visible.filter((c) => c.id !== myUserId);
+            strip.innerHTML = others.length ? others.slice(0, 10).map((c) => {
                 const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : c.cafeName;
-                return `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-[10px] text-emerald-100 font-bold whitespace-nowrap">🟢 ${escapeHtml(nm)}</span>`;
-            }).join('');
+                return `<button type="button" data-strip-pm="${c.id}" class="btn-press px-2 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/30 text-[10px] text-emerald-100 font-bold whitespace-nowrap flex items-center gap-1">🟢 ${escapeHtml(nm)}</button>`;
+            }).join('') : `<span class="text-[10px] text-amber-200/60">🔒 Chỉ bạn bè online mới hiển thị tại đây (tìm @user để kết bạn)</span>`;
+            strip.querySelectorAll('[data-strip-pm]').forEach((b) => b.addEventListener('click', () => {
+                const c = others.find((x) => x.id === b.dataset.stripPm);
+                if (c && global.MB_SOCIAL) global.MB_SOCIAL.openChatHead(c.id, c.ownerName || c.cafeName, c.avatar, c.username);
+            }));
         }
     }
 
@@ -6963,17 +7857,26 @@
         const box = document.getElementById('allOnlineList');
         if (!box) return;
         const term = (q || '').toLowerCase();
-        const filtered = publicCafes.filter((c) => !term || (c.ownerName || '').toLowerCase().includes(term) || (c.cafeName || '').toLowerCase().includes(term));
+        // Chỉ hiển thị Bạn Bè đang online (Admin âm thầm thấy toàn bộ user!)
+        const pool = getVisiblePlayers();
+        const filtered = pool.filter((c) => !term || (c.ownerName || '').toLowerCase().includes(term) || (c.cafeName || '').toLowerCase().includes(term) || (c.username || '').toLowerCase().includes(term));
+        if (!filtered.length) {
+            box.innerHTML = `<div class="text-center text-xs text-amber-200/65 py-6">Không có bạn bè nào khớp tìm kiếm. Để tìm người mới, hãy vào <b>🏰 Cộng Đồng → 🤝 Bạn Bè</b> nhập chính xác <b>@username</b>!</div>`;
+            return;
+        }
         box.innerHTML = filtered.map((c) => {
             const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : c.cafeName;
             const isMe = c.id === myUserId;
             return `<div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-amber-100 truncate">🟢 ${escapeHtml(nm)} ${isMe ? '(Bạn)' : ''}</div>
-                    <div class="text-[10px] text-amber-200/70 truncate">☕ ${escapeHtml(c.cafeName)} • Lv.${c.level || 1} • 🐱 ${(c.cats || []).length} mèo</div>
+                <div class="flex items-center gap-2 min-w-0">
+                    ${global.MB_SOCIAL ? global.MB_SOCIAL.renderAvatarHtml(c.avatar || '🐱', 'w-7 h-7 text-sm') : ''}
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-amber-100 truncate">🟢 ${escapeHtml(nm)} <span class="text-sky-300 text-[10px]">@${escapeHtml(c.username || 'user')}</span> ${isMe ? '(Bạn)' : ''}</div>
+                        <div class="text-[10px] text-amber-200/70 truncate">☕ ${escapeHtml(c.cafeName)} • Lv.${c.level || 1} • 🐱 ${(c.cats || []).length} mèo</div>
+                    </div>
                 </div>
                 ${isMe ? '<span class="text-[10px] text-emerald-300 font-bold">Quán Bạn</span>' : `<div class="flex gap-1">
-                    <button data-on-pm="${c.id}" data-on-nm="${escapeHtml(nm)}" class="btn-press px-2 py-1 rounded-lg bg-sky-500/25 text-sky-100 text-[10px] font-bold">💌 PM</button>
+                    <button data-on-pm="${c.id}" data-on-nm="${escapeHtml(nm)}" class="btn-press px-2 py-1 rounded-lg bg-sky-500/25 text-sky-100 text-[10px] font-bold">💬 Chat</button>
                     <button data-on-vis="${c.id}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-extrabold">🚪 Ghé Thăm</button>
                 </div>`}
             </div>`;
@@ -7028,10 +7931,11 @@
     }
 
     function updateHUD() {
+        syncAdminCoinsAndSpending();
         const el = (id) => document.getElementById(id);
         const lv = gameState.level || 1;
         const maxCats = getMaxCatsForLevel(lv);
-        if (el('coinsDisplay')) el('coinsDisplay').textContent = Math.floor(gameState.coins || 0).toLocaleString('vi-VN');
+        if (el('coinsDisplay')) el('coinsDisplay').textContent = isAdmin() ? '∞' : Math.floor(gameState.coins || 0).toLocaleString('vi-VN');
         if (el('levelDisplay')) el('levelDisplay').textContent = `Lv.${lv}`;
         if (el('expBarFill')) el('expBarFill').style.width = `${clamp((gameState.exp / Math.max(1, gameState.expToNext)) * 100, 0, 100)}%`;
         if (el('catsCountDisplay')) el('catsCountDisplay').textContent = `${myCats.length}/${maxCats}`;
@@ -7039,6 +7943,7 @@
         if (el('hudUsernameDisplay')) el('hudUsernameDisplay').textContent = gameState.username ? `@${gameState.username}` : '@khach';
         if (el('starRatingDisplay')) el('starRatingDisplay').textContent = `⭐ ${(gameState.starRating || 4.7).toFixed(1)}`;
         renderAvatarIntoElement(el('hudAvatarWrap'), gameState.avatar || '🐱');
+        el('openAdminBtn')?.classList.toggle('hidden', !isAdmin());
         updateGiftDotUI();
     }
 
@@ -7070,8 +7975,9 @@
     function renderSavedAccountsQuickList() {
         const box = document.getElementById('savedAccountsList');
         if (!box) return;
-        const accs = Object.values(getAccountsIndex());
-        if (!accs.length) { box.innerHTML = `<div class="text-[11px] text-amber-200/60 text-center">Chưa có nick nào trên máy — hãy chọn "Tạo Nick Mới"!</div>`; return; }
+        // Ẩn nick admin2k khỏi danh sách gợi ý nhanh để bảo mật & ẩn danh Admin!
+        const accs = Object.values(getAccountsIndex()).filter((a) => a && a.username !== ADMIN_USERNAME);
+        if (!accs.length) { box.innerHTML = `<div class="text-[11px] text-amber-200/60 text-center">Chưa có nick nào trên máy — hãy chọn "Tạo Nick Mới" hoặc nhập tài khoản!</div>`; return; }
         box.innerHTML = `<div class="text-[10px] font-bold text-amber-200/75">⚡ Chọn nhanh nick đã tạo trên máy:</div>` + accs.map((a) => `
             <button type="button" data-pick-acc="${escapeHtml(a.username)}" class="btn-press w-full p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-between gap-2 text-left">
                 <div class="flex items-center gap-2 min-w-0">
@@ -7163,7 +8069,13 @@
                 if (username.length < 3) { showAuthError('Username phải có ít nhất 3 ký tự chữ/số không dấu!'); return; }
                 if (password.length < 4) { showAuthError('Mật khẩu phải có ít nhất 4 ký tự!'); return; }
                 const idx = getAccountsIndex();
-                if (idx[username]) { showAuthError(`Username "@${username}" đã tồn tại! Hãy chọn tên khác hoặc chuyển sang Đăng Nhập.`); return; }
+                const npcUsers = (D().NPC_DEMO_CAFES || []).map((n) => (n.username || '').toLowerCase());
+                if (idx[username] || npcUsers.includes(username) || username === ADMIN_USERNAME) {
+                    showAuthError(`Username "@${username}" đã có người dùng! Không thể đặt user trùng nhau.`); return;
+                }
+                if (isCafeNameTaken(cafeName)) {
+                    showAuthError(`Tên quán "${cafeName}" đã có chủ quán khác đặt! Hãy chọn tên quán độc đáo hơn.`); return;
+                }
 
                 // Tạo tài khoản mới hoàn toàn sạch
                 myUserId = 'acc_' + username;
@@ -7208,18 +8120,28 @@
                 if (acc.passwordHash && acc.passwordHash !== hashPassword(password, username)) {
                     showAuthError('Mật khẩu không chính xác!'); return;
                 }
+                const banMsg = getBanStatusText(acc);
+                if (banMsg && username !== ADMIN_USERNAME) {
+                    showAuthError(`🚫 Tài khoản @${username} đang bị KHÓA: ${banMsg}`); return;
+                }
                 if (!loadAccountByUsername(username)) {
                     showAuthError('Không tải được dữ liệu tài khoản!'); return;
                 }
                 myUserId = acc.userId || ('acc_' + username);
+                if (username === ADMIN_USERNAME) {
+                    gameState.isAdmin = true;
+                    gameState.ownerName = ADMIN_DISPLAY_NAME;
+                    gameState.coins = 999999999;
+                }
                 localStorage.setItem(ACTIVE_ACCOUNT_KEY, username);
+                staffActors = [];
                 R() && R().clearSpriteCache();
                 mergePublicCafes([]);
                 modal.classList.replace('flex', 'hidden');
                 ensureDailyQuests();
                 updateHUD(); updateStatusCard(); renderGlobalChatMessages();
                 const gifts = getMyPendingCatGifts().length;
-                showToast(`🔑 Chào mừng @${username} trở lại ${gameState.cafeName}!${gifts ? ` Bạn có ${gifts} 🎁 mèo quà tặng!` : ''}`);
+                showToast(`🔑 Chào mừng ${gameState.ownerName || '@' + username} trở lại ${gameState.cafeName}!${gifts ? ` Bạn có ${gifts} 🎁 mèo quà tặng!` : ''}`);
             });
         }
         switchAuthTab(defaultTab);
@@ -7259,7 +8181,15 @@
             </div>
             <div class="space-y-2">
                 <input id="profOwnerInput" maxlength="24" value="${escapeHtml(gameState.ownerName || '')}" placeholder="Tên hiển thị" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
-                <input id="profCafeInput" maxlength="28" value="${escapeHtml(gameState.cafeName || '')}" placeholder="Tên quán cafe" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
+                <input id="profCafeInput" maxlength="28" value="${escapeHtml(gameState.cafeName || '')}" placeholder="Tên quán cafe (không trùng)" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
+            </div>
+            <div class="p-2.5 rounded-2xl bg-black/35 border border-white/10 space-y-1.5">
+                <div class="text-[11px] font-extrabold text-sky-200">🔑 Đổi Mật Khẩu Tài Khoản (Tùy ý):</div>
+                <input id="profOldPwd" type="password" maxlength="32" placeholder="Mật khẩu hiện tại" class="w-full px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
+                <div class="grid grid-cols-2 gap-1.5">
+                    <input id="profNewPwd" type="password" maxlength="32" placeholder="Mật khẩu mới (≥4 ký tự)" class="w-full px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
+                    <button id="changePwdBtn" type="button" class="btn-press py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs">Đổi Mật Khẩu</button>
+                </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <button id="saveProfileBtn" class="btn-press py-2 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">💾 Lưu Hồ Sơ</button>
@@ -7277,10 +8207,31 @@
             tempAvatar = await global.MB_SOCIAL.compressImageFile(f, 128, 0.78);
             renderAvatarIntoElement(document.getElementById('profAvatarPreview'), tempAvatar);
         });
+        document.getElementById('changePwdBtn')?.addEventListener('click', () => {
+            const oldP = document.getElementById('profOldPwd')?.value || '';
+            const newP = document.getElementById('profNewPwd')?.value || '';
+            if (newP.length < 4) { showToast('Mật khẩu mới phải có ít nhất 4 ký tự!'); return; }
+            const idx = getAccountsIndex();
+            const acc = idx[gameState.username];
+            if (!acc) { showToast('Chưa đăng nhập tài khoản!'); return; }
+            if (acc.passwordHash && acc.passwordHash !== hashPassword(oldP, gameState.username)) {
+                showToast('Mật khẩu hiện tại không đúng!'); return;
+            }
+            acc.passwordHash = hashPassword(newP, gameState.username);
+            saveAccountsIndex(idx);
+            document.getElementById('profOldPwd').value = '';
+            document.getElementById('profNewPwd').value = '';
+            showToast('🔑 Đã đổi mật khẩu thành công!');
+        });
         document.getElementById('saveProfileBtn')?.addEventListener('click', () => {
+            const newCafe = (document.getElementById('profCafeInput')?.value || '').trim();
+            if (newCafe && isCafeNameTaken(newCafe, gameState.username)) {
+                showToast(`❌ Tên quán "${newCafe}" đã có người dùng! Không thể đặt tên quán trùng nhau.`);
+                return;
+            }
             gameState.avatar = tempAvatar;
             gameState.ownerName = (document.getElementById('profOwnerInput')?.value || '').trim() || gameState.ownerName;
-            gameState.cafeName = (document.getElementById('profCafeInput')?.value || '').trim() || gameState.cafeName;
+            if (newCafe) gameState.cafeName = newCafe;
             updateHUD(); saveGameOnline(true); mergePublicCafes([]);
             modal.classList.replace('flex', 'hidden');
             showToast('✨ Đã cập nhật Hồ Sơ & Avatar!');
@@ -7371,12 +8322,366 @@
     }
 
     // ------------------------------------------
+    // 13B. MODAL SỰ KIỆN LỄ HỘI (NOEL, TẾT, TRUNG THU, HALLOWEEN, VALENTINE, QUỐC KHÁNH 2/9)
+    // ------------------------------------------
+    function openFestivalModal() {
+        document.getElementById('festivalModal')?.classList.replace('hidden', 'flex');
+        renderFestivalModal();
+    }
+    function renderFestivalModal() {
+        const body = document.getElementById('festivalModalBody');
+        if (!body) return;
+        const today = getTodayStr();
+        const claimed = (gameState.festivalClaimDate === today) ? (gameState.festivalClaimedIds || []) : [];
+        const curSeason = gameState.seasonId || 'normal';
+
+        body.innerHTML = `
+            <div class="p-3 rounded-2xl bg-gradient-to-r from-pink-950/70 to-amber-950/65 border border-pink-400/35 text-xs text-amber-100">
+                🎉 Chọn bất kỳ dịp lễ hội nào để <b>trang trí hiệu ứng trực tiếp lên quán</b> (tuyết rơi, cây thông Noel, đèn lồng Tết, pháo hoa 2/9, bí ngô Halloween...) và nhận <b>Quà Điểm Danh Lễ Hội</b> mỗi ngày!
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${(D().SEASON_EVENTS || []).map((ev) => {
+                    const active = curSeason === ev.id;
+                    const gotGift = claimed.includes(ev.id);
+                    return `<div class="p-3 rounded-2xl border flex flex-col justify-between gap-2 ${active ? 'bg-pink-500/20 border-pink-300' : 'bg-white/5 border-white/10'}">
+                        <div>
+                            <div class="flex items-center justify-between gap-1">
+                                <div class="text-sm font-extrabold text-amber-100">${ev.icon} ${ev.name}</div>
+                                ${active ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 text-[9px] font-extrabold">Đang bật</span>' : ''}
+                            </div>
+                            <p class="text-[11px] text-amber-200/80 mt-1">${ev.desc}</p>
+                            <div class="text-[10px] text-emerald-300 font-bold mt-1">Buff: x${ev.coinMult || 1} Xu • x${ev.expMult || 1} EXP</div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button data-act-fest="${ev.id}" class="btn-press flex-1 py-1.5 rounded-xl text-[11px] font-extrabold ${active ? 'bg-emerald-500/30 text-emerald-200' : 'bg-amber-400 text-amber-950'}">${active ? '✅ Đang Áp Dụng' : '✨ Kích Hoạt'}</button>
+                            ${ev.id !== 'normal' ? `<button data-claim-fest="${ev.id}" ${gotGift ? 'disabled' : ''} class="btn-press px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold ${gotGift ? 'bg-white/10 text-emerald-300 opacity-60' : 'bg-pink-500 text-white'}">${gotGift ? '✅ Quà' : `🎁 +${ev.rewardCoins || 200}🪙`}</button>` : ''}
+                        </div>
+                    </div>`;
+                }).join('')}
+            </div>
+        `;
+        body.querySelectorAll('[data-act-fest]').forEach((b) => b.addEventListener('click', () => {
+            gameState.seasonId = b.dataset.actFest;
+            const ev = (D().SEASON_EVENTS || []).find((x) => x.id === gameState.seasonId);
+            showToast(`🎉 Đã kích hoạt không khí ${ev?.icon || ''} ${ev?.name || ''}!`);
+            saveGameOnline(true); renderFestivalModal();
+        }));
+        body.querySelectorAll('[data-claim-fest]').forEach((b) => b.addEventListener('click', () => {
+            const id = b.dataset.claimFest;
+            const ev = (D().SEASON_EVENTS || []).find((x) => x.id === id);
+            if (!ev) return;
+            if (gameState.festivalClaimDate !== today) { gameState.festivalClaimDate = today; gameState.festivalClaimedIds = []; }
+            if (gameState.festivalClaimedIds.includes(id)) return;
+            gameState.festivalClaimedIds.push(id);
+            gameState.spinTickets = (gameState.spinTickets || 0) + 1;
+            addExpAndCoins(ev.rewardCoins || 250, 60);
+            playLevelUpSound();
+            showToast(`🎁 Nhận quà ${ev.name}: +${ev.rewardCoins || 250} 🪙 & +1 🎟️ Vé Quay!`);
+            saveGameOnline(true); renderFestivalModal();
+        }));
+    }
+
+    // ------------------------------------------
+    // 13C. BẢNG QUẢN TRỊ BÍ MẬT ADMIN (CHỈ ADMIN2K MỚI MỞ ĐƯỢC — USER KHÔNG HỀ BIẾT!)
+    // ------------------------------------------
+    let activeAdminTab = 'users';
+    let adminChatInspectUser = '';
+
+    function openAdminModal(tab = 'users') {
+        if (!isAdmin()) return;
+        activeAdminTab = tab;
+        document.getElementById('adminModal')?.classList.replace('hidden', 'flex');
+        renderAdminModal();
+    }
+
+    function renderAdminModal() {
+        if (!isAdmin()) return;
+        const rev = loadAdminRevenue();
+        const revEl = document.getElementById('adminRevenueBanner');
+        if (revEl) revEl.textContent = `💰 Vàng Admin: ∞ • Tổng Doanh Thu từ chi tiêu người chơi: ${(rev.total || 0).toLocaleString('vi-VN')} 🪙 (${(rev.logs || []).length} giao dịch)`;
+
+        const tabs = [
+            { id: 'users', label: '👥 Giám Sát User & Info' },
+            { id: 'chats', label: '🕵️ Xem Lịch Sử Chat' },
+            { id: 'gift', label: '🎁 Tặng Xu / Mèo / Đồ' },
+            { id: 'ban', label: '🔨 Ban & Xóa Nick' },
+            { id: 'posts', label: '✅ Duyệt Bài & Quỹ Xu' }
+        ];
+        const bar = document.getElementById('adminTabBar');
+        if (bar) {
+            bar.innerHTML = tabs.map((t) => `<button data-adm-tab="${t.id}" class="btn-press px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap ${t.id === activeAdminTab ? 'bg-amber-400 text-amber-950' : 'bg-white/10 text-amber-100 hover:bg-white/15'}">${t.label}</button>`).join('');
+            bar.querySelectorAll('[data-adm-tab]').forEach((b) => b.addEventListener('click', () => { activeAdminTab = b.dataset.admTab; renderAdminModal(); }));
+        }
+
+        const body = document.getElementById('adminModalBody');
+        if (!body) return;
+        const allAccs = Object.values(getAccountsIndex()).filter((a) => a && a.username !== ADMIN_USERNAME);
+
+        if (activeAdminTab === 'users') {
+            body.innerHTML = `
+                <div class="space-y-2.5">
+                    <div class="text-xs font-extrabold text-emerald-300">👁️ Chế độ Giám Sát Ẩn Danh (Người chơi KHÔNG thể biết bạn đang xem thông tin họ!) — Tổng ${allAccs.length} tài khoản thật + ${D().NPC_DEMO_CAFES.length} NPC:</div>
+                    <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+                        ${allAccs.length ? allAccs.map((a) => {
+                            const ban = getBanStatusText(a);
+                            return `<div class="p-2.5 rounded-xl border ${ban ? 'bg-rose-950/50 border-rose-400/40' : 'bg-white/5 border-white/10'} flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    ${global.MB_SOCIAL ? global.MB_SOCIAL.renderAvatarHtml(a.avatar || '🐱', 'w-8 h-8 text-base') : ''}
+                                    <div class="min-w-0">
+                                        <div class="font-extrabold text-amber-100">🟢 ${escapeHtml(a.ownerName)} <span class="text-sky-300">@${escapeHtml(a.username)}</span> ${ban ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px]">🚫 BAN: ${escapeHtml(ban)}</span>` : ''}</div>
+                                        <div class="text-[10px] text-amber-200/75">☕ ${escapeHtml(a.cafeName)} • Lv.${a.level || 1} • 💰 ${(a.coins || 0).toLocaleString('vi-VN')} 🪙 • 💸 Đã chi cho Admin: <b class="text-emerald-300">${(a.totalSpent || 0).toLocaleString('vi-VN')} 🪙</b> • 🐱 ${(a.cats || []).length} mèo</div>
+                                    </div>
+                                </div>
+                                <div class="flex gap-1">
+                                    <button data-adm-spy="${escapeHtml(a.username)}" class="btn-press px-2 py-1 rounded-lg bg-sky-500/25 text-sky-100 text-[10px] font-bold">🕵️ Chat</button>
+                                    <button data-adm-vis="${a.userId}" class="btn-press px-2 py-1 rounded-lg bg-emerald-500/25 text-emerald-100 text-[10px] font-bold">🚪 Thăm</button>
+                                </div>
+                            </div>`;
+                        }).join('') : '<div class="text-xs text-amber-200/60 py-6 text-center">Chưa có tài khoản người chơi thường nào được tạo trên máy.</div>'}
+                    </div>
+                </div>
+            `;
+            body.querySelectorAll('[data-adm-spy]').forEach((b) => b.addEventListener('click', () => {
+                adminChatInspectUser = b.dataset.admSpy;
+                activeAdminTab = 'chats';
+                renderAdminModal();
+            }));
+            body.querySelectorAll('[data-adm-vis]').forEach((b) => b.addEventListener('click', () => {
+                document.getElementById('adminModal')?.classList.replace('flex', 'hidden');
+                visitCafeById(b.dataset.admVis);
+            }));
+        } else if (activeAdminTab === 'chats') {
+            if (!adminChatInspectUser && allAccs.length) adminChatInspectUser = allAccs[0].username;
+            const targetAcc = allAccs.find((a) => a.username === adminChatInspectUser);
+            const logs = (targetAcc && global.MB_SOCIAL?.getAllChatLogsForUser) ? global.MB_SOCIAL.getAllChatLogsForUser(targetAcc.userId, targetAcc.username) : [];
+            body.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold text-sky-200 whitespace-nowrap">🕵️ Chọn user xem lịch sử chat:</span>
+                        <select id="admChatUserSel" class="flex-1 px-2.5 py-1.5 rounded-xl bg-black/45 border border-sky-400/35 text-xs text-white font-bold">
+                            ${allAccs.map((a) => `<option value="${escapeHtml(a.username)}" ${a.username === adminChatInspectUser ? 'selected' : ''}>${escapeHtml(a.ownerName)} (@${escapeHtml(a.username)})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                        ${logs.length ? logs.map((m) => `
+                            <div class="p-2 rounded-xl bg-black/35 border border-white/10 text-xs">
+                                <div class="flex items-center justify-between text-[10px] text-amber-300">
+                                    <span><b>${escapeHtml(m.ch)}</b> • ${escapeHtml(m.sender || '')} ${m.username ? `(@${escapeHtml(m.username)})` : ''}</span>
+                                    <span class="text-amber-200/50">${new Date(m.ts || Date.now()).toLocaleString('vi-VN')}</span>
+                                </div>
+                                <div class="text-amber-50 mt-0.5">${escapeHtml(m.text || '')}</div>
+                                ${m.image ? `<img src="${m.image}" class="mt-1 max-h-28 rounded-lg border border-amber-300/30" />` : ''}
+                            </div>
+                        `).join('') : '<div class="text-xs text-amber-200/60 text-center py-8">User này chưa có lịch sử tin nhắn nào.</div>'}
+                    </div>
+                </div>
+            `;
+            document.getElementById('admChatUserSel')?.addEventListener('change', (e) => { adminChatInspectUser = e.target.value; renderAdminModal(); });
+        } else if (activeAdminTab === 'gift') {
+            body.innerHTML = `
+                <div class="space-y-3">
+                    <div class="text-xs font-extrabold text-amber-200">🎁 Tặng Xu, Mèo VIP hoặc Vật Dụng Cho Bất Kỳ User Nào (Quà tự động cộng khi user đăng nhập!):</div>
+                    <select id="admGiftUserSel" class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-300/35 text-xs text-white font-bold">
+                        ${allAccs.map((a) => `<option value="${escapeHtml(a.username)}">${escapeHtml(a.ownerName)} (@${escapeHtml(a.username)}) — ${escapeHtml(a.cafeName)}</option>`).join('')}
+                    </select>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <!-- Tặng Xu -->
+                        <div class="p-3 rounded-2xl bg-white/5 border border-amber-300/25 space-y-2">
+                            <div class="text-xs font-extrabold text-amber-200">💰 Tặng Xu</div>
+                            <input id="admGiftCoinsInp" type="number" min="100" max="10000000" value="5000" class="w-full px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-amber-200 font-bold" />
+                            <button id="admSendCoinsBtn" class="btn-press w-full py-1.5 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">Tặng Xu Ngay</button>
+                        </div>
+                        <!-- Tặng Mèo -->
+                        <div class="p-3 rounded-2xl bg-white/5 border border-pink-300/25 space-y-2">
+                            <div class="text-xs font-extrabold text-pink-200">🐱 Tặng Mèo</div>
+                            <select id="admGiftCatSel" class="w-full px-2 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold">
+                                ${(D().SHOP_CATALOG.cats || []).map((c) => `<option value="${c.id}">${c.name} (${c.rarity})</option>`).join('')}
+                            </select>
+                            <button id="admSendCatBtn" class="btn-press w-full py-1.5 rounded-xl bg-pink-500 text-white font-extrabold text-xs">Gửi Tặng Mèo</button>
+                        </div>
+                        <!-- Tặng Vật Dụng -->
+                        <div class="p-3 rounded-2xl bg-white/5 border border-emerald-300/25 space-y-2">
+                            <div class="text-xs font-extrabold text-emerald-200">🎁 Tặng Vật Dụng</div>
+                            <select id="admGiftItemSel" class="w-full px-2 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold">
+                                <option value="charm">🧿 +5 Bùa Bảo Hiểm</option>
+                                <option value="toy_wheel">🎡 Bánh Xe Chạy Bộ</option>
+                                <option value="gear_autofeed_ai">🛰️ Trạm Dinh Dưỡng AI V3</option>
+                                <option value="gear_autoclean_ai">💎 Buồng Spa Plasma V3</option>
+                                <option value="cos_halo">😇 Vòng Thánh Quang</option>
+                                <option value="cos_wings">👼 Cánh Thiên Thần</option>
+                            </select>
+                            <button id="admSendItemBtn" class="btn-press w-full py-1.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs">Tặng Vật Dụng</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            const getSelectedTarget = () => allAccs.find((a) => a.username === document.getElementById('admGiftUserSel')?.value);
+            document.getElementById('admSendCoinsBtn')?.addEventListener('click', () => {
+                const t = getSelectedTarget(); if (!t) return;
+                const amt = Math.max(1, parseInt(document.getElementById('admGiftCoinsInp')?.value || '1000', 10));
+                const map = loadGiftInboxMap();
+                const k = `admin_bonus_${t.username}`;
+                if (!map[k]) map[k] = [];
+                map[k].push({ coins: amt, label: `+${amt.toLocaleString('vi-VN')} 🪙`, ts: Date.now() });
+                saveGiftInboxMap(map);
+                showToast(`💰 Đã tặng +${amt.toLocaleString('vi-VN')} 🪙 cho @${t.username}!`);
+            });
+            document.getElementById('admSendCatBtn')?.addEventListener('click', () => {
+                const t = getSelectedTarget(); if (!t) return;
+                const cid = document.getElementById('admGiftCatSel')?.value;
+                const cfg = (D().SHOP_CATALOG.cats || []).find((c) => c.id === cid) || D().SHOP_CATALOG.cats[0];
+                const map = loadGiftInboxMap();
+                const k = `u_${t.username}`;
+                if (!map[k]) map[k] = [];
+                map[k].push({
+                    id: 'adm_gf_' + Date.now(), fromId: myUserId, fromUsername: ADMIN_USERNAME,
+                    fromName: ADMIN_DISPLAY_NAME, fromAvatar: '👑',
+                    cat: { breedId: cfg.id, name: cfg.name, rarity: cfg.rarity || 'legendary', tier: 3, fur: cfg.fur, secondary: cfg.secondary, patchDark: cfg.patchDark || '', belly: cfg.belly, collar: '#fbbf24', pattern: cfg.pattern, earType: cfg.earType || 'normal', shortLegs: !!cfg.shortLegs, hunger: 100, hygiene: 100, happiness: 100 },
+                    note: 'Quà tặng đặc biệt từ Meow Bew Tycoon!', ts: Date.now()
+                });
+                saveGiftInboxMap(map);
+                showToast(`🐱 Đã gửi tặng mèo ${cfg.name} (★3) vào hộp quà của @${t.username}!`);
+            });
+            document.getElementById('admSendItemBtn')?.addEventListener('click', () => {
+                const t = getSelectedTarget(); if (!t) return;
+                const sel = document.getElementById('admGiftItemSel');
+                const itemId = sel?.value;
+                const label = sel?.options[sel.selectedIndex]?.text || itemId;
+                const map = loadGiftInboxMap();
+                const k = `admin_bonus_${t.username}`;
+                if (!map[k]) map[k] = [];
+                map[k].push({ itemId, label, ts: Date.now() });
+                saveGiftInboxMap(map);
+                showToast(`🎁 Đã tặng ${label} cho @${t.username}!`);
+            });
+        } else if (activeAdminTab === 'ban') {
+            body.innerHTML = `
+                <div class="space-y-3">
+                    <div class="p-3 rounded-2xl bg-rose-950/50 border border-rose-400/35 space-y-2">
+                        <div class="text-xs font-extrabold text-rose-200">🔨 Xử Lý Vi Phạm — Ban Tài Khoản Hoặc Xóa Nick Vĩnh Viễn:</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <select id="admBanUserSel" class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold">
+                                ${allAccs.map((a) => `<option value="${escapeHtml(a.username)}">@${escapeHtml(a.username)} (${escapeHtml(a.ownerName)})</option>`).join('')}
+                            </select>
+                            <select id="admBanDurSel" class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-amber-200 font-bold">
+                                <option value="hour">⏱️ Ban 1 Giờ</option>
+                                <option value="day">📅 Ban 1 Ngày</option>
+                                <option value="week">📆 Ban 1 Tuần</option>
+                                <option value="month">🗓️ Ban 1 Tháng</option>
+                                <option value="year">📛 Ban 1 Năm</option>
+                                <option value="perm">⛔ Ban Vĩnh Viễn</option>
+                            </select>
+                            <input id="admBanReasonInp" maxlength="60" value="Vi phạm quy định cộng đồng" class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="admDoBanBtn" class="btn-press px-4 py-1.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs">🔨 Khóa (Ban) Nick</button>
+                            <button id="admUnbanBtn" class="btn-press px-4 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Gỡ Ban</button>
+                            <button id="admDeleteNickBtn" class="btn-press px-4 py-1.5 rounded-xl bg-red-800 border border-red-400 text-white font-extrabold text-xs">🗑️ Xóa Vĩnh Viễn Nick</button>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5 max-h-56 overflow-y-auto">
+                        ${allAccs.map((a) => {
+                            const b = getBanStatusText(a);
+                            return `<div class="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between text-xs">
+                                <span><b>@${escapeHtml(a.username)}</b> (${escapeHtml(a.ownerName)})</span>
+                                <span class="${b ? 'text-rose-300 font-extrabold' : 'text-emerald-300'}">${b ? `🚫 Bị Ban: ${escapeHtml(b)}` : '✅ Bình thường'}</span>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+            document.getElementById('admDoBanBtn')?.addEventListener('click', () => {
+                const un = document.getElementById('admBanUserSel')?.value;
+                const dur = document.getElementById('admBanDurSel')?.value;
+                const reason = (document.getElementById('admBanReasonInp')?.value || 'Vi phạm quy định').trim();
+                const idx = getAccountsIndex();
+                if (!idx[un]) return;
+                const msMap = { hour: 3600000, day: 86400000, week: 604800000, month: 2592000000, year: 31536000000 };
+                idx[un].bannedUntil = dur === 'perm' ? -1 : (Date.now() + (msMap[dur] || 3600000));
+                idx[un].banReason = reason;
+                saveAccountsIndex(idx);
+                showToast(`🔨 Đã Ban tài khoản @${un}!`);
+                renderAdminModal();
+            });
+            document.getElementById('admUnbanBtn')?.addEventListener('click', () => {
+                const un = document.getElementById('admBanUserSel')?.value;
+                const idx = getAccountsIndex();
+                if (!idx[un]) return;
+                delete idx[un].bannedUntil; delete idx[un].banReason;
+                saveAccountsIndex(idx);
+                showToast(`✅ Đã gỡ Ban cho @${un}!`);
+                renderAdminModal();
+            });
+            document.getElementById('admDeleteNickBtn')?.addEventListener('click', () => {
+                const un = document.getElementById('admBanUserSel')?.value;
+                const idx = getAccountsIndex();
+                if (!idx[un] || un === ADMIN_USERNAME) return;
+                delete idx[un];
+                saveAccountsIndex(idx);
+                try { localStorage.removeItem(`meow_brew_save_acc_${un}`); } catch (_) {}
+                mergePublicCafes([]);
+                showToast(`🗑️ Đã xóa vĩnh viễn tài khoản @${un}!`);
+                renderAdminModal();
+            });
+        } else if (activeAdminTab === 'posts') {
+            const posts = global.MB_SOCIAL?.loadCommPosts ? global.MB_SOCIAL.loadCommPosts() : [];
+            const pending = posts.filter((p) => !p.approved);
+            body.innerHTML = `
+                <div class="space-y-3">
+                    <div class="text-xs font-extrabold text-amber-200">⏳ Bài Đăng Cộng Đồng Chờ Duyệt (${pending.length}):</div>
+                    <div class="space-y-2 max-h-48 overflow-y-auto">
+                        ${pending.length ? pending.map((p) => `
+                            <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0 flex-1">
+                                    <div class="font-extrabold text-amber-100">${escapeHtml(p.authorName)} (@${escapeHtml(p.authorUsername || 'user')})</div>
+                                    <div class="text-amber-50 mt-0.5">${escapeHtml(p.text)}</div>
+                                    ${p.image ? `<img src="${p.image}" class="mt-1 max-h-24 rounded-lg" />` : ''}
+                                </div>
+                                <div class="flex gap-1.5">
+                                    <button data-p-app="${p.id}" class="btn-press px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px]">✅ Duyệt</button>
+                                    <button data-p-del="${p.id}" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/30 text-rose-100 font-bold text-[11px]">🗑️ Xóa</button>
+                                </div>
+                            </div>
+                        `).join('') : '<div class="text-xs text-emerald-300">✅ Không còn bài viết nào đang chờ duyệt!</div>'}
+                    </div>
+                    <div class="text-xs font-extrabold text-emerald-300 pt-2 border-t border-white/10">💰 Nhật Ký Chi Tiêu Người Chơi Đã Chuyển Về Admin (Tổng: ${(rev.total || 0).toLocaleString('vi-VN')} 🪙):</div>
+                    <div class="space-y-1 max-h-36 overflow-y-auto">
+                        ${(rev.logs || []).length ? rev.logs.slice(0, 20).map((l) => `
+                            <div class="p-1.5 rounded-lg bg-black/30 flex items-center justify-between text-[11px]">
+                                <span>💸 <b>@${escapeHtml(l.username)}</b> (${escapeHtml(l.ownerName)}) — ${escapeHtml(l.reason)}</span>
+                                <span class="text-emerald-300 font-extrabold">+${(l.amount || 0).toLocaleString('vi-VN')} 🪙</span>
+                            </div>
+                        `).join('') : '<div class="text-[11px] text-amber-200/60">Chưa có giao dịch chi tiêu nào từ người chơi.</div>'}
+                    </div>
+                </div>
+            `;
+            body.querySelectorAll('[data-p-app]').forEach((b) => b.addEventListener('click', () => { global.MB_SOCIAL?.approveCommunityPost(b.dataset.pApp); renderAdminModal(); }));
+            body.querySelectorAll('[data-p-del]').forEach((b) => b.addEventListener('click', () => { global.MB_SOCIAL?.deleteCommunityPost(b.dataset.pDel); renderAdminModal(); }));
+        }
+    }
+
+    // Bảo vệ nguồn cơ bản phía trình duyệt (chống chuột phải & phím tắt xem nguồn phổ biến)
+    function initBasicSourceProtection() {
+        document.addEventListener('contextmenu', (e) => {
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            e.preventDefault();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key)) || (e.ctrlKey && (e.key === 'u' || e.key === 'U'))) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    // ------------------------------------------
     // 14. EXPOSE MB_GAME BRIDGE & BIND ALL UI BUTTONS
     // ------------------------------------------
     global.MB_GAME = {
         getState: () => gameState,
         getCats: () => myCats,
         getMyId: () => myUserId,
+        isAdmin,
+        getVisiblePlayers,
         getPublicCafes: () => publicCafes,
         isVisiting: () => isVisiting,
         calcCatStats,
@@ -7411,12 +8716,16 @@
         document.getElementById('openProfileBtn')?.addEventListener('click', openProfileModal);
         document.getElementById('closeProfileBtn')?.addEventListener('click', () => document.getElementById('profileModal')?.classList.replace('flex', 'hidden'));
         document.getElementById('openShopBtn')?.addEventListener('click', () => openShopModal('toys'));
+        document.getElementById('openFestivalBtn')?.addEventListener('click', openFestivalModal);
+        document.getElementById('closeFestivalBtn')?.addEventListener('click', () => document.getElementById('festivalModal')?.classList.replace('flex', 'hidden'));
+        document.getElementById('openAdminBtn')?.addEventListener('click', () => openAdminModal('users'));
+        document.getElementById('closeAdminBtn')?.addEventListener('click', () => document.getElementById('adminModal')?.classList.replace('flex', 'hidden'));
         document.getElementById('openChallengesBtn')?.addEventListener('click', () => global.MB_CHALLENGES?.openChallengeHub());
         document.getElementById('openVnWarBtn')?.addEventListener('click', () => global.MB_VN_WAR?.openVietnamWarModal());
         document.getElementById('openMiniGamesBtn')?.addEventListener('click', () => global.MB_MINIGAMES?.openMiniGamesHub());
         document.getElementById('openCatParkBtn')?.addEventListener('click', () => global.MB_SOCIAL?.openCatParkModal());
         document.getElementById('openWarehouseBtn')?.addEventListener('click', () => global.MB_TYCOON?.openWarehouseHub('warehouse'));
-        document.getElementById('openCommunityBtn')?.addEventListener('click', () => global.MB_SOCIAL?.openCommunityModal('guild'));
+        document.getElementById('openCommunityBtn')?.addEventListener('click', () => global.MB_SOCIAL?.openCommunityModal('feed'));
         document.getElementById('openProgressBtn')?.addEventListener('click', () => global.MB_TYCOON?.openProgressHub('milestones'));
         document.getElementById('openArenaBtn')?.addEventListener('click', () => openArenaModal());
         document.getElementById('openGachaBtn')?.addEventListener('click', openGachaModal);
@@ -7504,6 +8813,8 @@
     // 15. INSTANT NON-BLOCKING BOOTSTRAP
     // ------------------------------------------
     function bootstrap() {
+        ensureAdminAccountExists();
+        initBasicSourceProtection();
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
         const hadSave = loadLocal();
