@@ -6328,7 +6328,10 @@
         if (!subBar || !msgBox) return;
 
         if (activeChatTab === 'global') {
-            subBar.innerHTML = `<span class="text-[10px] text-amber-200/80">🌍 Kênh Toàn Server (hỗ trợ 10.000+ người chơi)</span>`;
+            subBar.innerHTML = g.isAdmin && g.isAdmin()
+                ? `<div class="flex items-center justify-between gap-1.5 w-full"><span class="text-[10px] text-amber-200/80">🌍 Kênh Toàn Server</span><button type="button" id="chatOpenAdminModBtn" class="btn-press px-2 py-0.5 rounded bg-rose-500/35 hover:bg-rose-500/50 text-rose-100 text-[10px] font-extrabold">🛡️ Dọn / Xóa Nhiều Tin</button></div>`
+                : `<span class="text-[10px] text-amber-200/80">🌍 Kênh Toàn Server (hỗ trợ 10.000+ người chơi)</span>`;
+            document.getElementById('chatOpenAdminModBtn')?.addEventListener('click', () => g.openAdminModal && g.openAdminModal('chat_mod'));
             g.renderGlobalChatMessages();
         } else if (activeChatTab === 'group') {
             subBar.innerHTML = `
@@ -8638,7 +8641,10 @@
                 TRUNGTU: { coins: 600, purpleCoins: 0, charms: 1, tickets: 2, sponsorTitle: false, desc: 'Quà Lễ Hội Việt Nam (+600 🪙, +1 🧿, +2 🎟️)' },
                 VIPSPONSOR: { coins: 1500, purpleCoins: 10, charms: 2, tickets: 2, sponsorTitle: true, desc: 'Danh hiệu [💖 Nhà Tài Trợ] + 1.500 🪙 + 10 🟣' }
             },
-            moderators: []
+            moderators: [],
+            deletedUsers: {},
+            deletedChatIds: [],
+            chatClearedBeforeTs: 0
         };
     }
 
@@ -8655,6 +8661,9 @@
                 scheduledEvents: Array.isArray(parsed.scheduledEvents) ? parsed.scheduledEvents : [],
                 giftcodes: { ...defaultServerConfig().giftcodes, ...(parsed.giftcodes || {}) },
                 moderators: Array.isArray(parsed.moderators) ? parsed.moderators : [],
+                deletedUsers: (parsed.deletedUsers && typeof parsed.deletedUsers === 'object') ? parsed.deletedUsers : {},
+                deletedChatIds: Array.isArray(parsed.deletedChatIds) ? parsed.deletedChatIds : [],
+                chatClearedBeforeTs: Number(parsed.chatClearedBeforeTs || 0),
                 exclusiveDrops: Array.isArray(parsed.exclusiveDrops) ? parsed.exclusiveDrops : [],
                 adVideos: Array.isArray(parsed.adVideos) && parsed.adVideos.length ? parsed.adVideos : defaultServerConfig().adVideos
             };
@@ -9097,6 +9106,13 @@
     let pmUnsubs = {};
     let groupUnsubs = {};
     let lastCloudPublicCafes = [];
+    let accountWipedLock = false;
+    let adminCloudChatCache = [];
+    let adminSelectedChatIds = new Set();
+    let adminUserSearchQuery = '';
+    let adminChatFilterQuery = '';
+    let adminConfirmDelUser = '';
+    let adminConfirmWipeAllChat = false;
 
     function setCloudError(err) {
         const msg = String(err?.code || err?.message || err || '');
@@ -9109,6 +9125,7 @@
     }
 
     async function syncAccountToCloud(acc) {
+        if (accountWipedLock) return;
         if (!acc || !acc.username || acc.username === ADMIN_USERNAME || acc.isAdmin) return;
         if (!fbReady || !fbDb || !fbMod) return;
         try {
@@ -9123,17 +9140,282 @@
         } catch (err) { setCloudError(err); }
     }
 
-    async function deleteAccountFromCloud(username) {
+    async function deleteAccountFromCloud(username, explicitUserId = '') {
         const un = normalizeUsername(username);
         if (!un || un === ADMIN_USERNAME || !fbReady || !fbDb || !fbMod) return;
+        const uids = new Set(['acc_' + un]);
+        if (explicitUserId) uids.add(explicitUserId);
         try {
-            const { doc, deleteDoc } = fbMod;
-            await Promise.allSettled([
+            const { doc, deleteDoc, collection, getDocs } = fbMod;
+            const ops = [
                 deleteDoc(doc(fbDb, 'accounts', un)),
                 deleteDoc(doc(fbDb, 'accountSaves', un)),
-                deleteDoc(doc(fbDb, 'publicCafes', 'acc_' + un))
-            ]);
+                deleteDoc(doc(fbDb, 'friendSync', un)),
+                deleteDoc(doc(fbDb, 'giftInbox', 'admin_bonus_' + un)),
+                deleteDoc(doc(fbDb, 'giftInbox', 'cat_gifts_user_' + un))
+            ];
+            uids.forEach((uid) => {
+                ops.push(deleteDoc(doc(fbDb, 'publicCafes', uid)));
+                ops.push(deleteDoc(doc(fbDb, 'giftInbox', 'cat_gifts_' + uid)));
+            });
+            await Promise.allSettled(ops);
+
+            // Xóa sạch toàn bộ tin nhắn trên publicChat của nick bị xóa
+            try {
+                const chatSnap = await getDocs(collection(fbDb, 'publicChat'));
+                const delChatOps = [];
+                chatSnap.forEach((d) => {
+                    const data = d.data() || {};
+                    const msgUn = normalizeUsername(data.username || '');
+                    if (msgUn === un || uids.has(data.senderId)) {
+                        delChatOps.push(deleteDoc(doc(fbDb, 'publicChat', d.id)));
+                    }
+                });
+                if (delChatOps.length) await Promise.allSettled(delChatOps);
+            } catch (_) {}
+
+            // Xóa sạch các đơn tố cáo liên quan tới nick bị xóa
+            try {
+                const repSnap = await getDocs(collection(fbDb, 'userReports'));
+                const delRepOps = [];
+                repSnap.forEach((d) => {
+                    const data = d.data() || {};
+                    if (normalizeUsername(data.reporterUser || '') === un || normalizeUsername(data.targetUser || '') === un) {
+                        delRepOps.push(deleteDoc(doc(fbDb, 'userReports', d.id)));
+                    }
+                });
+                if (delRepOps.length) await Promise.allSettled(delRepOps);
+            } catch (_) {}
         } catch (err) { setCloudError(err); }
+    }
+
+    // XÓA SẠCH HOÀN TOÀN 1 TÀI KHOẢN (Local + Cloud + Chat + Cộng đồng + Quà + Kick phiên đang online!)
+    async function completelyWipeUserAccount(username, explicitUserId = '') {
+        const un = normalizeUsername(username);
+        if (!un || un === ADMIN_USERNAME) return false;
+        const idx = getAccountsIndex();
+        const uid = explicitUserId || idx[un]?.userId || ('acc_' + un);
+
+        // 1. Ghi dấu đã xóa vào serverConfig.deletedUsers để kick ngay phiên đang mở trên các máy khác & chặn tự ghi đè lại!
+        const c = loadServerConfig();
+        if (!c.deletedUsers || typeof c.deletedUsers !== 'object') c.deletedUsers = {};
+        c.deletedUsers[un] = Date.now();
+        // Giữ gọn tối đa 200 bản ghi mới nhất
+        const delKeys = Object.keys(c.deletedUsers);
+        if (delKeys.length > 200) {
+            delKeys.sort((a, b) => (c.deletedUsers[b] || 0) - (c.deletedUsers[a] || 0)).slice(200).forEach((k) => delete c.deletedUsers[k]);
+        }
+        if (Array.isArray(c.moderators) && c.moderators.includes(un)) {
+            c.moderators = c.moderators.filter((x) => x !== un);
+        }
+        saveServerConfig(c);
+
+        // 2. Xóa khỏi accountsIndex & localStorage cục bộ
+        delete idx[un];
+        saveAccountsIndex(idx);
+        try { localStorage.removeItem(`meow_brew_save_acc_${un}`); } catch (_) {}
+
+        // 3. Xóa khỏi danh sách quán công khai & bản đồ
+        lastCloudPublicCafes = lastCloudPublicCafes.filter((x) => normalizeUsername(x.username || '') !== un && x.id !== uid);
+        mergePublicCafes(lastCloudPublicCafes);
+
+        // 4. Xóa sạch tin nhắn của nick này trong Chat Server All cục bộ
+        globalChatMsgs = globalChatMsgs.filter((m) => normalizeUsername(m.username || '') !== un && m.senderId !== uid);
+        adminCloudChatCache = adminCloudChatCache.filter((m) => normalizeUsername(m.username || '') !== un && m.senderId !== uid);
+        try { localStorage.setItem(SHARED_GLOBAL_CHAT_KEY, JSON.stringify(globalChatMsgs)); } catch (_) {}
+        renderGlobalChatMessages();
+
+        // 5. Xóa sạch bài đăng cộng đồng của nick này & đồng bộ Cloud
+        try {
+            const rawPosts = localStorage.getItem('meow_brew_comm_posts_v1');
+            if (rawPosts) {
+                const arr = JSON.parse(rawPosts);
+                if (Array.isArray(arr)) {
+                    const cleaned = arr.filter((p) => normalizeUsername(p.username || '') !== un && p.authorId !== uid);
+                    localStorage.setItem('meow_brew_comm_posts_v1', JSON.stringify(cleaned));
+                    syncCommunityToCloud('posts', cleaned);
+                }
+            }
+        } catch (_) {}
+
+        // 6. Xóa sạch đơn tố cáo cục bộ liên quan
+        try {
+            const reps = loadUserReports().filter((r) => normalizeUsername(r.reporterUser || '') !== un && normalizeUsername(r.targetUser || '') !== un);
+            saveUserReports(reps);
+        } catch (_) {}
+
+        // 7. Xóa sạch toàn bộ dữ liệu trên Cloud Firestore
+        await deleteAccountFromCloud(un, uid);
+        return true;
+    }
+
+    // Tải TOÀN BỘ user trên hệ thống từ Firestore (gộp cả accounts + publicCafes, không giới hạn, không bỏ sót!)
+    async function fetchAllSystemUsersFromCloud() {
+        if (!fbReady || !fbDb || !fbMod) return 0;
+        try {
+            const { collection, getDocs } = fbMod;
+            const [accRes, cafeRes] = await Promise.allSettled([
+                getDocs(collection(fbDb, 'accounts')),
+                getDocs(collection(fbDb, 'publicCafes'))
+            ]);
+            const accSnap = accRes.status === 'fulfilled' ? accRes.value : null;
+            const cafeSnap = cafeRes.status === 'fulfilled' ? cafeRes.value : null;
+            const cfg = loadServerConfig();
+            const delMap = cfg.deletedUsers || {};
+            const idx = getAccountsIndex();
+            const cloudSet = new Set();
+
+            accSnap && accSnap.forEach((d) => {
+                const data = d.data() || {};
+                const un = normalizeUsername(data.username || d.id || '');
+                if (!un || un === ADMIN_USERNAME || data.isAdmin) return;
+                if (delMap[un] && delMap[un] > (data.createdAt || data.updatedAt || 0)) return;
+                cloudSet.add(un);
+                idx[un] = { ...(idx[un] || {}), ...data, username: un, userId: data.userId || ('acc_' + un), syncedCloud: true };
+            });
+
+            // Quét thêm publicCafes phòng trường hợp nick cũ chỉ có hồ sơ quán trên Cloud
+            cafeSnap && cafeSnap.forEach((d) => {
+                const c = d.data() || {};
+                if (c.isNpc || c.isAdmin) return;
+                const un = normalizeUsername(c.username || (d.id.startsWith('acc_') ? d.id.slice(4) : ''));
+                if (!un || un === ADMIN_USERNAME) return;
+                if (delMap[un] && delMap[un] > (c.updatedAt || 0)) return;
+                cloudSet.add(un);
+                if (!idx[un]) {
+                    idx[un] = {
+                        username: un,
+                        userId: c.id || d.id,
+                        ownerName: c.ownerName || un,
+                        cafeName: c.cafeName || 'Quán Mèo',
+                        avatar: c.avatar || '🐱',
+                        level: c.level || 1,
+                        coins: c.coins || 0,
+                        purpleCoins: c.purpleCoins || 0,
+                        totalSpent: c.totalSpent || 0,
+                        cats: Array.isArray(c.cats) ? c.cats : [],
+                        catsCount: c.catsCount || (Array.isArray(c.cats) ? c.cats.length : 0),
+                        updatedAt: c.updatedAt || Date.now(),
+                        syncedCloud: true
+                    };
+                } else {
+                    idx[un].level = Math.max(idx[un].level || 1, c.level || 1);
+                    idx[un].updatedAt = Math.max(idx[un].updatedAt || 0, c.updatedAt || 0);
+                }
+            });
+
+            // Dọn các nick đã bị xóa khỏi Cloud (đánh dấu deletedUsers hoặc từng syncedCloud nhưng giờ không còn)
+            Object.keys(idx).forEach((un) => {
+                if (un === ADMIN_USERNAME) return;
+                if (delMap[un] && delMap[un] > (idx[un]?.createdAt || 0)) {
+                    delete idx[un];
+                } else if (accSnap && idx[un]?.syncedCloud && !cloudSet.has(un)) {
+                    delete idx[un];
+                }
+            });
+
+            saveAccountsIndex(idx);
+            fbCloudStatus = 'online';
+            mergePublicCafes(lastCloudPublicCafes);
+            return Object.keys(idx).filter((k) => k !== ADMIN_USERNAME).length;
+        } catch (err) {
+            setCloudError(err);
+            return Object.keys(getAccountsIndex()).filter((k) => k !== ADMIN_USERNAME).length;
+        }
+    }
+
+    // Bộ lọc kiểm tra tin nhắn Server All đã bị Admin xóa (hỗ trợ đồng bộ kép: serverConfig + Firestore deleteDoc!)
+    function isServerChatMsgDeleted(m, cfg = null) {
+        if (!m) return true;
+        const c = cfg || loadServerConfig();
+        if (c.chatClearedBeforeTs && (m.ts || 0) <= c.chatClearedBeforeTs) return true;
+        const delIds = c.deletedChatIds || [];
+        if (delIds.length && ((m.fbDocId && delIds.includes(m.fbDocId)) || (m.id && delIds.includes(m.id)))) return true;
+        const un = normalizeUsername(m.username || '');
+        if (un && c.deletedUsers?.[un] && (m.ts || 0) <= c.deletedUsers[un]) return true;
+        return false;
+    }
+
+    // Tải tới 200 tin nhắn gần nhất trên Server All cho Admin kiểm duyệt & xóa hàng loạt
+    async function fetchAllServerChatFromCloud() {
+        const cfg = loadServerConfig();
+        if (!fbReady || !fbDb || !fbMod) {
+            adminCloudChatCache = [...globalChatMsgs].filter((m) => !isServerChatMsgDeleted(m, cfg)).reverse();
+            return adminCloudChatCache;
+        }
+        try {
+            const { collection, query, orderBy, limit, getDocs } = fbMod;
+            const snap = await getDocs(query(collection(fbDb, 'publicChat'), orderBy('ts', 'desc'), limit(200)));
+            const arr = [];
+            snap.forEach((d) => {
+                const data = d.data() || {};
+                const item = { ...data, id: data.id || d.id, fbDocId: d.id };
+                if (!isServerChatMsgDeleted(item, cfg)) arr.push(item);
+            });
+            adminCloudChatCache = arr; // mới nhất ở trên cùng cho Admin dễ rà soát
+            return arr;
+        } catch (err) {
+            setCloudError(err);
+            adminCloudChatCache = [...globalChatMsgs].filter((m) => !isServerChatMsgDeleted(m, cfg)).reverse();
+            return adminCloudChatCache;
+        }
+    }
+
+    // Admin xóa nhiều tin nhắn trên Server All cùng lúc (Đồng bộ kép: serverConfig/global + Firestore deleteDoc!)
+    async function adminBulkDeleteServerMessages(keyList) {
+        const keys = new Set((keyList || []).filter(Boolean));
+        if (!keys.size) return 0;
+        const deletedCount = keys.size;
+
+        // 1. Lưu danh sách ID đã xóa lên serverConfig/global -> XÓA NGAY LẬP TỨC trên mọi máy đang kết nối!
+        const c = loadServerConfig();
+        const curDel = Array.isArray(c.deletedChatIds) ? c.deletedChatIds : [];
+        const mergedDel = [...new Set([...curDel, ...keys])].slice(-400);
+        c.deletedChatIds = mergedDel;
+        saveServerConfig(c);
+
+        // 2. Xóa vật lý từng document trên Firestore publicChat (nếu Rules cho phép delete)
+        if (fbReady && fbDb && fbMod) {
+            try {
+                const { doc, deleteDoc } = fbMod;
+                const ops = [];
+                keys.forEach((k) => ops.push(deleteDoc(doc(fbDb, 'publicChat', k)).catch(() => {})));
+                await Promise.allSettled(ops);
+            } catch (_) {}
+        }
+        globalChatMsgs = globalChatMsgs.filter((m) => !isServerChatMsgDeleted(m, c));
+        adminCloudChatCache = adminCloudChatCache.filter((m) => !isServerChatMsgDeleted(m, c));
+        keys.forEach((k) => adminSelectedChatIds.delete(k));
+        try { localStorage.setItem(SHARED_GLOBAL_CHAT_KEY, JSON.stringify(globalChatMsgs)); } catch (_) {}
+        renderGlobalChatMessages();
+        return deletedCount;
+    }
+
+    // Admin xóa sạch toàn bộ tin nhắn trên Server All (Đồng bộ kép: chatClearedBeforeTs + Firestore deleteDoc!)
+    async function adminClearAllServerMessages() {
+        let count = Math.max(globalChatMsgs.length, adminCloudChatCache.length);
+        const c = loadServerConfig();
+        c.chatClearedBeforeTs = Date.now();
+        saveServerConfig(c);
+
+        if (fbReady && fbDb && fbMod) {
+            try {
+                const { collection, getDocs, doc, deleteDoc } = fbMod;
+                const snap = await getDocs(collection(fbDb, 'publicChat'));
+                const ops = [];
+                snap.forEach((d) => {
+                    count = Math.max(count, ops.length + 1);
+                    ops.push(deleteDoc(doc(fbDb, 'publicChat', d.id)).catch(() => {}));
+                });
+                if (ops.length) await Promise.allSettled(ops);
+            } catch (_) {}
+        }
+        globalChatMsgs = [];
+        adminCloudChatCache = [];
+        adminSelectedChatIds.clear();
+        try { localStorage.setItem(SHARED_GLOBAL_CHAT_KEY, JSON.stringify([])); } catch (_) {}
+        renderGlobalChatMessages();
+        return count;
     }
 
     async function saveAccountSaveToCloud(username, payload) {
@@ -9549,6 +9831,7 @@
 
     let cloudSaveTimer = null;
     async function saveGameOnline(immediate = false) {
+        if (accountWipedLock) return;
         saveLocal();
         // Admin tàng hình 100% — KHÔNG BAO GIỜ đẩy hồ sơ Admin lên danh sách công khai!
         if (isAdmin() || !fbReady || !fbDb || !fbMod) return;
@@ -9639,17 +9922,26 @@
             // Scalable listeners với query + orderBy + limit (đồng bộ ĐA THIẾT BỊ thời gian thực!)
             const { collection, query, orderBy, limit, onSnapshot, doc } = fsMod;
 
-            // 1. Đồng bộ toàn bộ tài khoản đăng ký từ MỌI MÁY -> Admin & Tìm Bạn thấy nhau ngay lập tức!
-            onSnapshot(query(collection(fbDb, 'accounts'), orderBy('updatedAt', 'desc'), limit(500)), (snap) => {
+            // 1. Đồng bộ TOÀN BỘ tài khoản đăng ký từ MỌI MÁY (không orderBy/limit để KHÔNG BỎ SÓT bất kỳ user nào!)
+            onSnapshot(collection(fbDb, 'accounts'), (snap) => {
                 fbCloudStatus = 'online';
                 const idx = getAccountsIndex();
+                const delMap = loadServerConfig().deletedUsers || {};
                 const cloudUsers = new Set();
                 snap.forEach((d) => {
                     const data = d.data();
-                    if (!data || !data.username || data.username === ADMIN_USERNAME || data.isAdmin) return;
-                    const un = normalizeUsername(data.username);
+                    if (!data) return;
+                    const un = normalizeUsername(data.username || d.id || '');
+                    if (!un || un === ADMIN_USERNAME || data.isAdmin) return;
+                    if (delMap[un] && delMap[un] > (data.createdAt || data.updatedAt || 0)) return;
                     cloudUsers.add(un);
-                    idx[un] = { ...(idx[un] || {}), ...data, username: un };
+                    idx[un] = { ...(idx[un] || {}), ...data, username: un, userId: data.userId || ('acc_' + un), syncedCloud: true };
+                });
+                // Loại bỏ các tài khoản từng đồng bộ Cloud nay đã bị Admin xóa sạch!
+                Object.keys(idx).forEach((un) => {
+                    if (un === ADMIN_USERNAME) return;
+                    if (delMap[un] && delMap[un] > (idx[un]?.createdAt || 0)) delete idx[un];
+                    else if (idx[un]?.syncedCloud && !cloudUsers.has(un)) delete idx[un];
                 });
                 saveAccountsIndex(idx);
                 // Kiểm tra Ban theo thời gian thực cho user đang chơi
@@ -9689,11 +9981,40 @@
                     scheduledEvents: Array.isArray(cloudCfg.scheduledEvents) ? cloudCfg.scheduledEvents : [],
                     giftcodes: { ...defaultServerConfig().giftcodes, ...(cloudCfg.giftcodes || {}) },
                     moderators: Array.isArray(cloudCfg.moderators) ? cloudCfg.moderators : [],
+                    deletedUsers: (cloudCfg.deletedUsers && typeof cloudCfg.deletedUsers === 'object') ? cloudCfg.deletedUsers : {},
+                    deletedChatIds: Array.isArray(cloudCfg.deletedChatIds) ? cloudCfg.deletedChatIds : [],
+                    chatClearedBeforeTs: Number(cloudCfg.chatClearedBeforeTs || 0),
                     exclusiveDrops: Array.isArray(cloudCfg.exclusiveDrops) ? cloudCfg.exclusiveDrops : [],
                     adVideos: Array.isArray(cloudCfg.adVideos) && cloudCfg.adVideos.length ? cloudCfg.adVideos : defaultServerConfig().adVideos
                 };
                 saveServerConfig(merged, true);
+                // Cập nhật tức thì bộ lọc tin nhắn Server All khi Admin vừa xóa nhiều tin hoặc xóa nick!
+                globalChatMsgs = globalChatMsgs.filter((m) => !isServerChatMsgDeleted(m, merged));
+                adminCloudChatCache = adminCloudChatCache.filter((m) => !isServerChatMsgDeleted(m, merged));
+                try { localStorage.setItem(SHARED_GLOBAL_CHAT_KEY, JSON.stringify(globalChatMsgs)); } catch (_) {}
+                if (global.MB_SOCIAL && global.MB_SOCIAL.getActiveChatTab() === 'global') renderGlobalChatMessages();
                 updateHUD();
+                // Nếu tài khoản đang đăng nhập vừa bị Admin xóa sạch -> khóa lưu Cloud, dọn sạch local & đẩy về màn hình đăng nhập!
+                if (!isAdmin() && gameState.username) {
+                    const delTs = merged.deletedUsers?.[gameState.username] || 0;
+                    const myCreated = gameState.createdAt || 0;
+                    if (delTs > myCreated) {
+                        accountWipedLock = true;
+                        const wipedUn = gameState.username;
+                        const idx = getAccountsIndex();
+                        delete idx[wipedUn];
+                        saveAccountsIndex(idx);
+                        try {
+                            localStorage.removeItem(`meow_brew_save_acc_${wipedUn}`);
+                            localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+                        } catch (_) {}
+                        gameState.username = '';
+                        gameState.starterCreated = false;
+                        showToast(`🚫 Tài khoản @${wipedUn} đã bị Admin xóa sạch vĩnh viễn khỏi hệ thống!`);
+                        openAuthModal('register');
+                        return;
+                    }
+                }
                 if (!isAdmin()) {
                     const nowTs = Date.now();
                     const activeScheduled = (merged.posters || []).find((x) => x && x.active && (!x.publishAt || x.publishAt <= nowTs) && (!x.expireAt || x.expireAt > nowTs));
@@ -9740,22 +10061,32 @@
                 }
             }, () => {});
 
-            // 7. Chat Toàn Server
+            // 7. Chat Toàn Server (luôn giữ đúng fbDocId của Firestore & lọc sạch các tin/nick đã bị Admin xóa!)
             let initChatLoaded = false;
-            onSnapshot(query(collection(fbDb, 'publicChat'), orderBy('ts', 'desc'), limit(50)), (snap) => {
+            onSnapshot(query(collection(fbDb, 'publicChat'), orderBy('ts', 'desc'), limit(60)), (snap) => {
+                const cfgNow = loadServerConfig();
                 const arr = [];
-                snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
+                snap.forEach((d) => {
+                    const data = d.data() || {};
+                    const item = { ...data, id: data.id || d.id, fbDocId: d.id };
+                    if (!isServerChatMsgDeleted(item, cfgNow)) arr.push(item);
+                });
                 arr.reverse();
                 const prevLen = globalChatMsgs.length;
                 globalChatMsgs = arr;
+                try { localStorage.setItem(SHARED_GLOBAL_CHAT_KEY, JSON.stringify(globalChatMsgs)); } catch (_) {}
                 if (initChatLoaded && arr.length > prevLen) {
                     const last = arr[arr.length - 1];
                     if (last && last.senderId !== myUserId && global.MB_SOCIAL) {
-                        global.MB_SOCIAL.notifyIncomingMessage('global', last.sender || last.senderName, last.text || '');
+                        global.MB_SOCIAL.notifyIncomingMessage('global', last.sender || last.senderName, last.text || (last.image ? '🖼️ [Hình ảnh]' : ''));
                     }
                 }
                 initChatLoaded = true;
                 if (global.MB_SOCIAL && global.MB_SOCIAL.getActiveChatTab() === 'global') renderGlobalChatMessages();
+                if (isAdmin() && !document.getElementById('adminModal')?.classList.contains('hidden') && activeAdminTab === 'chat_mod') {
+                    adminCloudChatCache = [...arr].reverse();
+                    renderAdminModal();
+                }
             }, () => {});
 
             // 8. Lắng nghe người chơi ghé thăm quán của bạn theo thời gian thực!
@@ -11456,11 +11787,13 @@
         try { const r = localStorage.getItem(SHARED_GLOBAL_CHAT_KEY); return r ? JSON.parse(r) : []; } catch (_) { return []; }
     }
     function renderGlobalChatMessages() {
+        const cfgNow = loadServerConfig();
         if (!fbReady) {
             const cached = loadLocalGlobalChat();
             if (cached.length) globalChatMsgs = cached;
         }
-        const list = globalChatMsgs.length ? globalChatMsgs : [{ id: 'w0', sender: 'Hệ Thống 🐾', avatar: '🐾', text: 'Chào mừng đến Phòng Chat Toàn Server! Bạn có thể nhắn tin, gửi 😺 Sticker, gửi 📷 hình ảnh & tìm @username kết bạn ngay tại đây!', ts: Date.now() }];
+        const filtered = globalChatMsgs.filter((m) => !isServerChatMsgDeleted(m, cfgNow));
+        const list = filtered.length ? filtered : [{ id: 'w0', sender: 'Hệ Thống 🐾', avatar: '🐾', text: 'Chào mừng đến Phòng Chat Toàn Server! Bạn có thể nhắn tin, gửi 😺 Sticker, gửi 📷 hình ảnh & tìm @username kết bạn ngay tại đây!', ts: Date.now() }];
         if (global.MB_SOCIAL?.renderMessageList) {
             global.MB_SOCIAL.renderMessageList(list);
         }
@@ -11468,8 +11801,9 @@
 
     async function sendGlobalChatMessage(text, isSticker = false, titleBadge = '', imageDataUrl = '') {
         const myName = (gameState.ownerName && gameState.ownerName.trim()) ? gameState.ownerName.trim() : (gameState.cafeName || 'Bạn');
+        const msgId = 'lc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         const msg = {
-            id: 'lc_' + Date.now(), senderId: myUserId, sender: myName,
+            id: msgId, fbDocId: msgId, senderId: myUserId, sender: myName,
             username: gameState.username || '', avatar: gameState.avatar || '🐱',
             titleBadge, text: String(text || '').slice(0, 120),
             image: imageDataUrl || '', isSticker: !!isSticker, ts: Date.now()
@@ -11477,11 +11811,11 @@
         // Hiển thị NGAY LẬP TỨC (0ms optimistic echo) thay vì đợi mạng phản hồi!
         if (!fbReady) globalChatMsgs = loadLocalGlobalChat();
         globalChatMsgs.push(msg);
-        if (globalChatMsgs.length > 50) globalChatMsgs = globalChatMsgs.slice(-50);
+        if (globalChatMsgs.length > 60) globalChatMsgs = globalChatMsgs.slice(-60);
         try { localStorage.setItem(SHARED_GLOBAL_CHAT_KEY, JSON.stringify(globalChatMsgs)); } catch (_) {}
         renderGlobalChatMessages();
         if (fbReady && fbDb && fbMod) {
-            try { const { collection, addDoc } = fbMod; await addDoc(collection(fbDb, 'publicChat'), msg); } catch (_) {}
+            try { const { doc, setDoc } = fbMod; await setDoc(doc(fbDb, 'publicChat', msgId), msg); } catch (_) {}
         }
     }
 
@@ -11938,9 +12272,11 @@
                 }
 
                 // Tạo tài khoản mới hoàn toàn sạch
+                accountWipedLock = false;
                 myUserId = 'acc_' + username;
                 gameState = defaultGameState();
                 gameState.username = username;
+                gameState.createdAt = Date.now();
                 gameState.avatar = regChosenAvatar || '🐱';
                 gameState.ownerName = ownerName;
                 gameState.cafeName = cafeName;
@@ -12022,7 +12358,9 @@
                         showAuthError('Không tải được dữ liệu tài khoản!'); return;
                     }
                 }
+                accountWipedLock = false;
                 myUserId = acc.userId || ('acc_' + username);
+                if (!gameState.createdAt) gameState.createdAt = acc.createdAt || Date.now();
                 if (username === ADMIN_USERNAME) {
                     gameState.isAdmin = true;
                     gameState.ownerName = ADMIN_DISPLAY_NAME;
@@ -13016,8 +13354,23 @@
     function openAdminModal(tab = 'users') {
         if (!isAdmin()) return;
         activeAdminTab = tab;
+        adminConfirmDelUser = '';
+        adminConfirmWipeAllChat = false;
         document.getElementById('adminModal')?.classList.replace('hidden', 'flex');
         renderAdminModal();
+        // Tự động đồng bộ TOÀN BỘ user & tin nhắn Server All từ Cloud mỗi khi Admin mở bảng!
+        fetchAllSystemUsersFromCloud().then(() => {
+            if (!document.getElementById('adminModal')?.classList.contains('hidden') && (activeAdminTab === 'users' || activeAdminTab === 'gift')) {
+                renderAdminModal();
+            }
+        });
+        if (tab === 'chat_mod') {
+            fetchAllServerChatFromCloud().then(() => {
+                if (!document.getElementById('adminModal')?.classList.contains('hidden') && activeAdminTab === 'chat_mod') {
+                    renderAdminModal();
+                }
+            });
+        }
     }
 
     function renderAdminModal() {
@@ -13029,7 +13382,8 @@
         if (revEl) revEl.textContent = `${cloudTag} • 💰 Vàng Admin: ∞ • 🟣 Xu Tím: ∞ • 👻 Tàng Hình 100% • Doanh thu: ${(rev.total || 0).toLocaleString('vi-VN')} 🪙 (${(rev.logs || []).length} GD)`;
 
         const tabs = [
-            { id: 'users', label: '👥 User/Mod/Ban' },
+            { id: 'users', label: '👥 Tất Cả User' },
+            { id: 'chat_mod', label: '💬 Dọn Chat All' },
             { id: 'events', label: '🎉 13 Lễ Hội VN' },
             { id: 'timed_events', label: '🗓️ Hẹn Thử Thách/MG' },
             { id: 'exclusive', label: '👑 Shop Độc Quyền' },
@@ -13041,22 +13395,38 @@
         const bar = document.getElementById('adminTabBar');
         if (bar) {
             bar.innerHTML = tabs.map((t) => `<button data-adm-tab="${t.id}" class="btn-press px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap ${t.id === activeAdminTab ? 'bg-amber-400 text-amber-950' : 'bg-white/10 text-amber-100 hover:bg-white/15'}">${t.label}</button>`).join('');
-            bar.querySelectorAll('[data-adm-tab]').forEach((b) => b.addEventListener('click', () => { activeAdminTab = b.dataset.admTab; renderAdminModal(); }));
+            bar.querySelectorAll('[data-adm-tab]').forEach((b) => b.addEventListener('click', () => {
+                activeAdminTab = b.dataset.admTab;
+                adminConfirmDelUser = '';
+                adminConfirmWipeAllChat = false;
+                renderAdminModal();
+                if (activeAdminTab === 'chat_mod') fetchAllServerChatFromCloud().then(() => { if (activeAdminTab === 'chat_mod') renderAdminModal(); });
+                if (activeAdminTab === 'users') fetchAllSystemUsersFromCloud().then(() => { if (activeAdminTab === 'users') renderAdminModal(); });
+            }));
         }
 
         const body = document.getElementById('adminModalBody');
         if (!body) return;
-        const allAccs = Object.values(getAccountsIndex()).filter((a) => a && a.username !== ADMIN_USERNAME);
+        const allAccs = Object.values(getAccountsIndex())
+            .filter((a) => a && a.username && a.username !== ADMIN_USERNAME && !a.isAdmin)
+            .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
         const mods = cfg.moderators || [];
 
         if (activeAdminTab === 'users') {
+            const q = adminUserSearchQuery.trim().toLowerCase().replace(/^@/, '');
+            const filteredAccs = q ? allAccs.filter((a) =>
+                (a.username || '').toLowerCase().includes(q) ||
+                (a.ownerName || '').toLowerCase().includes(q) ||
+                (a.cafeName || '').toLowerCase().includes(q)
+            ) : allAccs;
+            const nowTs = Date.now();
             body.innerHTML = `
                 <div class="space-y-3">
                     <div class="p-3 rounded-2xl bg-rose-950/45 border border-rose-400/35 space-y-2">
-                        <div class="text-xs font-extrabold text-rose-200">🔨 Xử Lý Vi Phạm (Cấm Chat Mute / Khóa Nick Ban / Xóa Vĩnh Viễn):</div>
+                        <div class="text-xs font-extrabold text-rose-200">🔨 Xử Lý Vi Phạm (Cấm Chat Mute / Khóa Nick Ban / Xóa Sạch Hoàn Toàn):</div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <select id="admBanUserSel" class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold">
-                                ${allAccs.length ? allAccs.map((a) => `<option value="${escapeHtml(a.username)}">@${escapeHtml(a.username)} (${escapeHtml(a.ownerName)})</option>`).join('') : '<option value="">Chưa có user</option>'}
+                                ${allAccs.length ? allAccs.map((a) => `<option value="${escapeHtml(a.username)}">@${escapeHtml(a.username)} (${escapeHtml(a.ownerName || a.username)})</option>`).join('') : '<option value="">Chưa có user</option>'}
                             </select>
                             <select id="admBanDurSel" class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-amber-200 font-bold">
                                 <option value="mute_15m">🔇 Cấm Chat 15 Phút</option>
@@ -13074,39 +13444,60 @@
                         <div class="flex flex-wrap gap-1.5">
                             <button id="admDoPunishBtn" class="btn-press px-3.5 py-1.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs">⚡ Áp Dụng Phạt</button>
                             <button id="admClearPunishBtn" class="btn-press px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Gỡ Ban & Gỡ Mute</button>
-                            <button id="admDeleteNickBtn" class="btn-press px-3.5 py-1.5 rounded-xl bg-red-800 border border-red-400 text-white font-extrabold text-xs">🗑️ Xóa Nick Vĩnh Viễn</button>
+                            <button id="admDeleteNickBtn" class="btn-press px-3.5 py-1.5 rounded-xl bg-red-800 border border-red-400 text-white font-extrabold text-xs">🗑️ Xóa Sạch Nick Đã Chọn</button>
                         </div>
                     </div>
 
-                    <div class="text-xs font-extrabold text-emerald-300">👥 Danh Sách User (${allAccs.length} tài khoản thật • 🤖 +${Math.floor(allAccs.length / 10) * 3} bot động theo tỉ lệ 3 bot/10 user thật):</div>
-                    <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-                        ${allAccs.length ? allAccs.map((a) => {
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs font-extrabold text-emerald-300">👥 Toàn Bộ User Hệ Thống (${filteredAccs.length}/${allAccs.length} tài khoản thật • 🤖 +${Math.floor(allAccs.length / 10) * 3} bot động)</div>
+                        <div class="flex items-center gap-1.5">
+                            <input id="admUserSearchInp" value="${escapeHtml(adminUserSearchQuery)}" placeholder="🔍 Lọc @user / tên quán..." class="px-2.5 py-1 rounded-xl bg-black/45 border border-white/15 text-[11px] text-white w-44" />
+                            <button id="admSyncAllUsersBtn" class="btn-press px-2.5 py-1 rounded-xl bg-sky-500/35 text-sky-100 font-extrabold text-[11px]">🔄 Tải Toàn Bộ Cloud</button>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+                        ${filteredAccs.length ? filteredAccs.map((a) => {
                             const ban = getBanStatusText(a);
                             const mute = getMuteStatusText(a.username);
                             const isMod = mods.includes(a.username);
+                            const isOnlineNow = (nowTs - (a.updatedAt || 0)) < 180000;
+                            const isConfirming = adminConfirmDelUser === a.username;
                             return `<div class="p-2.5 rounded-xl border ${ban ? 'bg-rose-950/50 border-rose-400/40' : 'bg-white/5 border-white/10'} flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <div class="flex items-center gap-2 min-w-0">
                                     ${global.MB_SOCIAL ? global.MB_SOCIAL.renderAvatarHtml(a.avatar || '🐱', 'w-8 h-8 text-base') : ''}
                                     <div class="min-w-0">
                                         <div class="font-extrabold text-amber-100">
-                                            🟢 ${escapeHtml(a.ownerName)} <span class="text-sky-300">@${escapeHtml(a.username)}</span>
-                                            ${isMod ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/35 text-sky-100 text-[9px]">🛡️ Kiểm Duyệt Viên</span>' : ''}
+                                            ${isOnlineNow ? '🟢' : '⚪'} ${escapeHtml(a.ownerName || a.username)} <span class="text-sky-300">@${escapeHtml(a.username)}</span>
+                                            ${isMod ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/35 text-sky-100 text-[9px]">🛡️ Mod</span>' : ''}
                                             ${mute ? `<span class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px]">🔇 MUTE</span>` : ''}
                                             ${ban ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px]">🚫 BAN</span>` : ''}
                                         </div>
-                                        <div class="text-[10px] text-amber-200/75">☕ ${escapeHtml(a.cafeName)} • Lv.${a.level || 1} • 💰 ${(a.coins || 0).toLocaleString('vi-VN')} 🪙 • 🟣 ${a.purpleCoins || 0} • 💸 Đã chi: <b class="text-emerald-300">${(a.totalSpent || 0).toLocaleString('vi-VN')} 🪙</b> • 🐱 ${(a.cats || []).length} mèo</div>
+                                        <div class="text-[10px] text-amber-200/75">☕ ${escapeHtml(a.cafeName || 'Quán Mèo')} • Lv.${a.level || 1} • 💰 ${(a.coins || 0).toLocaleString('vi-VN')} 🪙 • 🟣 ${a.purpleCoins || 0} • 💸 Chi: <b class="text-emerald-300">${(a.totalSpent || 0).toLocaleString('vi-VN')} 🪙</b> • 🐱 ${(a.cats || []).length || a.catsCount || 0} mèo</div>
                                     </div>
                                 </div>
                                 <div class="flex flex-wrap gap-1">
-                                    <button data-adm-pm="${escapeHtml(a.userId)}" data-adm-pm-name="${escapeHtml(a.ownerName || a.username)}" data-adm-pm-user="${escapeHtml(a.username)}" class="btn-press px-2 py-1 rounded-lg bg-amber-400 text-amber-950 text-[10px] font-extrabold">💬 Nhắn Tin</button>
-                                    <button data-adm-mod="${escapeHtml(a.username)}" class="btn-press px-2 py-1 rounded-lg ${isMod ? 'bg-sky-400 text-slate-950' : 'bg-sky-500/25 text-sky-100'} text-[10px] font-extrabold">${isMod ? '🛡️ Gỡ Mod' : '🛡️ Chỉ Định Mod'}</button>
-                                    <button data-adm-vis="${a.userId}" class="btn-press px-2 py-1 rounded-lg bg-emerald-500/25 text-emerald-100 text-[10px] font-bold">🚪 Thăm</button>
+                                    <button data-adm-pm="${escapeHtml(a.userId || ('acc_' + a.username))}" data-adm-pm-name="${escapeHtml(a.ownerName || a.username)}" data-adm-pm-user="${escapeHtml(a.username)}" class="btn-press px-2 py-1 rounded-lg bg-amber-400 text-amber-950 text-[10px] font-extrabold">💬 Nhắn</button>
+                                    <button data-adm-mod="${escapeHtml(a.username)}" class="btn-press px-2 py-1 rounded-lg ${isMod ? 'bg-sky-400 text-slate-950' : 'bg-sky-500/25 text-sky-100'} text-[10px] font-extrabold">${isMod ? '🛡️ Gỡ Mod' : '🛡️ Mod'}</button>
+                                    <button data-adm-vis="${escapeHtml(a.userId || ('acc_' + a.username))}" class="btn-press px-2 py-1 rounded-lg bg-emerald-500/25 text-emerald-100 text-[10px] font-bold">🚪 Thăm</button>
+                                    <button data-adm-wipe-user="${escapeHtml(a.username)}" data-adm-wipe-uid="${escapeHtml(a.userId || ('acc_' + a.username))}" class="btn-press px-2 py-1 rounded-lg ${isConfirming ? 'bg-red-600 text-white ring-2 ring-yellow-300 animate-pulse' : 'bg-rose-600/35 text-rose-100 hover:bg-rose-600/60'} text-[10px] font-extrabold">${isConfirming ? '⚠️ Bấm Lần Nữa Xóa Sạch!' : '🗑️ Xóa Sạch'}</button>
                                 </div>
                             </div>`;
-                        }).join('') : '<div class="text-xs text-amber-200/60 py-6 text-center">Chưa có tài khoản người chơi thường nào được tạo trên máy.</div>'}
+                        }).join('') : '<div class="text-xs text-amber-200/60 py-6 text-center">Không tìm thấy tài khoản người chơi nào khớp bộ lọc.</div>'}
                     </div>
                 </div>
             `;
+            document.getElementById('admUserSearchInp')?.addEventListener('input', (e) => {
+                adminUserSearchQuery = e.target.value || '';
+                renderAdminModal();
+                const el = document.getElementById('admUserSearchInp');
+                if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+            });
+            document.getElementById('admSyncAllUsersBtn')?.addEventListener('click', async () => {
+                showToast('🔄 Đang tải toàn bộ danh sách user từ Cloud Firestore...');
+                const total = await fetchAllSystemUsersFromCloud();
+                showToast(`✅ Đã đồng bộ xong toàn bộ ${total} tài khoản trên hệ thống!`);
+                renderAdminModal();
+            });
             document.getElementById('admDoPunishBtn')?.addEventListener('click', () => {
                 const un = document.getElementById('admBanUserSel')?.value;
                 const dur = document.getElementById('admBanDurSel')?.value;
@@ -13134,22 +13525,28 @@
                 delete idx[un].mutedUntil; delete idx[un].muteReason;
                 saveAccountsIndex(idx); syncAccountToCloud(idx[un]); showToast(`✅ Đã gỡ Ban & gỡ Mute cho @${un}!`); renderAdminModal();
             });
-            document.getElementById('admDeleteNickBtn')?.addEventListener('click', () => {
+            document.getElementById('admDeleteNickBtn')?.addEventListener('click', async () => {
                 const un = document.getElementById('admBanUserSel')?.value;
-                const idx = getAccountsIndex();
-                if (!idx[un] || un === ADMIN_USERNAME) return;
-                delete idx[un];
-                saveAccountsIndex(idx);
-                deleteAccountFromCloud(un);
-                const c = loadServerConfig();
-                if (Array.isArray(c.moderators) && c.moderators.includes(un)) {
-                    c.moderators = c.moderators.filter((x) => x !== un);
-                    saveServerConfig(c);
-                }
-                try { localStorage.removeItem(`meow_brew_save_acc_${un}`); } catch (_) {}
-                mergePublicCafes(lastCloudPublicCafes.filter((x) => x.username !== un));
-                showToast(`🗑️ Đã xóa vĩnh viễn tài khoản @${un} (trên máy & Cloud)!`); renderAdminModal();
+                if (!un || un === ADMIN_USERNAME) return;
+                showToast(`🗑️ Đang xóa sạch toàn bộ dữ liệu của @${un}...`);
+                await completelyWipeUserAccount(un);
+                showToast(`✅ Đã XÓA SẠCH HOÀN TOÀN tài khoản @${un} (tài khoản, quán, chat, bài đăng, quà & Cloud)!`);
+                renderAdminModal();
             });
+            body.querySelectorAll('[data-adm-wipe-user]').forEach((b) => b.addEventListener('click', async () => {
+                const un = b.dataset.admWipeUser;
+                const uid = b.dataset.admWipeUid || '';
+                if (adminConfirmDelUser !== un) {
+                    adminConfirmDelUser = un;
+                    renderAdminModal();
+                    return;
+                }
+                adminConfirmDelUser = '';
+                showToast(`🗑️ Đang xóa sạch toàn bộ dữ liệu của @${un}...`);
+                await completelyWipeUserAccount(un, uid);
+                showToast(`✅ Đã XÓA SẠCH HOÀN TOÀN tài khoản @${un} trên toàn hệ thống!`);
+                renderAdminModal();
+            }));
             body.querySelectorAll('[data-adm-mod]').forEach((b) => b.addEventListener('click', () => {
                 const un = b.dataset.admMod;
                 const c = loadServerConfig();
@@ -13171,6 +13568,97 @@
                 document.getElementById('adminModal')?.classList.replace('flex', 'hidden');
                 visitCafeById(b.dataset.admVis);
             }));
+        } else if (activeAdminTab === 'chat_mod') {
+            const sourceList = adminCloudChatCache.length ? adminCloudChatCache : [...globalChatMsgs].reverse();
+            const q = adminChatFilterQuery.trim().toLowerCase().replace(/^@/, '');
+            const visibleMsgs = q ? sourceList.filter((m) =>
+                (m.username || '').toLowerCase().includes(q) ||
+                (m.sender || '').toLowerCase().includes(q) ||
+                (m.text || '').toLowerCase().includes(q)
+            ) : sourceList;
+            const visibleKeys = visibleMsgs.map((m) => m.fbDocId || m.id).filter(Boolean);
+            const selectedCount = [...adminSelectedChatIds].filter((k) => sourceList.some((m) => (m.fbDocId || m.id) === k)).length;
+
+            body.innerHTML = `
+                <div class="space-y-3">
+                    <div class="p-3 rounded-2xl bg-indigo-950/55 border border-sky-400/40 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs font-extrabold text-sky-200">💬 Can Thiệp & Xóa Nhiều Tin Nhắn Trên Server All (${visibleMsgs.length}/${sourceList.length} tin)</div>
+                            <button id="admRefreshChatBtn" class="btn-press px-2.5 py-1 rounded-lg bg-sky-500/35 text-sky-100 font-extrabold text-[11px]">🔄 Tải 200 Tin Cloud</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <input id="admChatFilterInp" value="${escapeHtml(adminChatFilterQuery)}" placeholder="🔍 Lọc theo @username hoặc nội dung spam..." class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
+                            <button id="admSelectAllChatBtn" class="btn-press px-2.5 py-1.5 rounded-xl bg-amber-400/25 border border-amber-300/40 text-amber-100 font-extrabold text-[11px]">☑️ Chọn Tất Cả (${visibleKeys.length})</button>
+                            <button id="admUnselectChatBtn" class="btn-press px-2.5 py-1.5 rounded-xl bg-white/10 text-amber-200 font-bold text-[11px]">⬜ Bỏ Chọn</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <button id="admBulkDelChatBtn" ${selectedCount ? '' : 'disabled'} class="btn-press px-4 py-1.5 rounded-xl ${selectedCount ? 'bg-rose-500 text-white' : 'bg-white/10 text-white/40 cursor-not-allowed'} font-extrabold text-xs">🗑️ Xóa Các Tin Đã Chọn (${selectedCount})</button>
+                            <button id="admWipeAllChatBtn" class="btn-press px-3.5 py-1.5 rounded-xl ${adminConfirmWipeAllChat ? 'bg-red-600 text-white ring-2 ring-yellow-300 animate-pulse' : 'bg-red-900/70 border border-red-400/50 text-red-100'} font-extrabold text-xs">${adminConfirmWipeAllChat ? '⚠️ XÁC NHẬN XÓA SẠCH TOÀN BỘ SERVER ALL!' : '💣 Xóa Sạch Toàn Bộ Chat All'}</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+                        ${visibleMsgs.length ? visibleMsgs.map((m) => {
+                            const key = m.fbDocId || m.id;
+                            const checked = adminSelectedChatIds.has(key);
+                            return `<label class="p-2 rounded-xl border ${checked ? 'bg-rose-950/55 border-rose-400/60' : 'bg-white/5 border-white/10'} flex items-start gap-2.5 cursor-pointer hover:bg-white/10 text-xs">
+                                <input type="checkbox" data-adm-chat-chk="${escapeHtml(key)}" ${checked ? 'checked' : ''} class="mt-1 w-4 h-4 accent-rose-500 flex-shrink-0" />
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2 text-[10px]">
+                                        <span class="font-extrabold text-amber-200 truncate">${escapeHtml(m.sender || 'Chủ Quán')} ${m.username ? `<span class="text-sky-300">@${escapeHtml(m.username)}</span>` : ''}</span>
+                                        <span class="text-amber-200/50 whitespace-nowrap">${new Date(m.ts || Date.now()).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</span>
+                                    </div>
+                                    ${m.text ? `<div class="text-amber-50 break-words mt-0.5">${escapeHtml(m.text)}</div>` : ''}
+                                    ${m.image ? `<div class="mt-1"><img src="${m.image}" class="max-h-16 rounded-lg border border-white/20" /></div>` : ''}
+                                </div>
+                            </label>`;
+                        }).join('') : '<div class="text-xs text-amber-200/60 py-8 text-center">Phòng chat Server All hiện đang trống sạch! ✨</div>'}
+                    </div>
+                </div>
+            `;
+            document.getElementById('admChatFilterInp')?.addEventListener('input', (e) => {
+                adminChatFilterQuery = e.target.value || '';
+                renderAdminModal();
+                const el = document.getElementById('admChatFilterInp');
+                if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+            });
+            document.getElementById('admRefreshChatBtn')?.addEventListener('click', async () => {
+                showToast('🔄 Đang tải danh sách tin nhắn Server All từ Cloud...');
+                await fetchAllServerChatFromCloud();
+                renderAdminModal();
+            });
+            body.querySelectorAll('[data-adm-chat-chk]').forEach((chk) => chk.addEventListener('change', () => {
+                const k = chk.dataset.admChatChk;
+                if (chk.checked) adminSelectedChatIds.add(k);
+                else adminSelectedChatIds.delete(k);
+                renderAdminModal();
+            }));
+            document.getElementById('admSelectAllChatBtn')?.addEventListener('click', () => {
+                visibleKeys.forEach((k) => adminSelectedChatIds.add(k));
+                renderAdminModal();
+            });
+            document.getElementById('admUnselectChatBtn')?.addEventListener('click', () => {
+                adminSelectedChatIds.clear();
+                renderAdminModal();
+            });
+            document.getElementById('admBulkDelChatBtn')?.addEventListener('click', async () => {
+                const toDel = [...adminSelectedChatIds];
+                if (!toDel.length) return;
+                const n = await adminBulkDeleteServerMessages(toDel);
+                showToast(`🗑️ Đã xóa thành công ${n} tin nhắn trên Server All (đồng bộ toàn server)!`);
+                renderAdminModal();
+            });
+            document.getElementById('admWipeAllChatBtn')?.addEventListener('click', async () => {
+                if (!adminConfirmWipeAllChat) {
+                    adminConfirmWipeAllChat = true;
+                    renderAdminModal();
+                    return;
+                }
+                adminConfirmWipeAllChat = false;
+                const n = await adminClearAllServerMessages();
+                showToast(`💣 Đã xóa sạch toàn bộ ${n} tin nhắn trên Server All!`);
+                renderAdminModal();
+            });
         } else if (activeAdminTab === 'events') {
             const curS = cfg.activeSeason || 'normal';
             body.innerHTML = `
@@ -13770,7 +14258,7 @@
 service cloud.firestore {
   match /databases/{database}/documents {
     match /accounts/{username} {
-      allow read: if username != 'admin2k';
+      allow read: if true;
       allow write: if username != 'admin2k';
     }
     match /accountSaves/{username} {
@@ -13783,6 +14271,7 @@ service cloud.firestore {
     match /publicChat/{msgId} {
       allow read: if true;
       allow create: if request.resource.data.text.size() <= 120;
+      allow delete: if true;
     }
     match /pmRooms/{pairKey} {
       allow read, write: if true;
@@ -13945,7 +14434,7 @@ service cloud.firestore {
         getMyPendingCatGifts, sendCatGiftToUser, claimCatGift,
         removeCatAt: (idx) => { myCats.splice(idx, 1); updateHUD(); updateStatusCard(); },
         incDailyProgress, autoClaimFinishedQuests, autoClaimFinishedTraining,
-        visitCafeById, openArenaModal,
+        visitCafeById, openArenaModal, openAdminModal,
         renderGlobalChatMessages, sendGlobalChatMessage,
         fetchAccountFromCloud, syncCommunityToCloud, syncFriendNotifyToCloud, syncChatStreakToCloud,
         subscribeGroupChat: subscribeGroupChatCloud, getGroupMessages: (code) => groupChatCache[code] || null, sendGroupChatMessage: sendGroupChatMessageCloud,
