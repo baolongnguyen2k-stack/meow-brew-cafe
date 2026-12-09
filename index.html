@@ -17,6 +17,12 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .photo-hidden { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.25s ease; }
         .chat-resizable { resize: both; overflow: hidden; min-width: 300px; min-height: 290px; max-width: 92vw; max-height: 78vh; }
+        #chatPopover:not(.hidden), #activeHeadPopup:not(.hidden) { display: flex !important; flex-direction: column !important; }
+        .chat-scroll-box { overflow-y: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; user-select: text; scrollbar-width: thin; scrollbar-color: rgba(251,191,36,0.6) rgba(0,0,0,0.25); }
+        .chat-scroll-box::-webkit-scrollbar { width: 6px; }
+        .chat-scroll-box::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 999px; }
+        .chat-scroll-box::-webkit-scrollbar-thumb { background: rgba(251,191,36,0.55); border-radius: 999px; }
+        .chat-scroll-box::-webkit-scrollbar-thumb:hover { background: rgba(251,191,36,0.85); }
         .soft-pulse-ring { box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.85), 0 0 18px rgba(250, 204, 21, 0.7); animation: softPulse 1.2s infinite; }
         @keyframes softPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
         @keyframes fo4RaySpin { from { transform: translate(-50%,-50%) rotate(0deg); } to { transform: translate(-50%,-50%) rotate(360deg); } }
@@ -198,9 +204,9 @@
         </div>
     </div>
 
-    <!-- BOTTOM-LEFT CHAT BUBBLE + 3-TAB RESIZABLE SAFE CHAT (CHỈ CHỮ + STICKER, CHẶN 100% ẢNH & LINK) -->
+    <!-- BOTTOM-LEFT CHAT BUBBLE + 3-TAB RESIZABLE CHAT (HỖ TRỢ ẢNH + STICKER + TÌM @USERNAME NGAY TRONG KHUNG CHAT) -->
     <div id="chatBubbleWrap" class="fixed bottom-3 left-3 z-30">
-        <div id="chatPopover" class="hidden mb-2 w-[330px] sm:w-[380px] h-[360px] chat-resizable glass-panel rounded-2xl p-2.5 shadow-2xl flex-col gap-1.5">
+        <div id="chatPopover" class="hidden mb-2 w-[330px] sm:w-[380px] h-[390px] chat-resizable glass-panel rounded-2xl p-2.5 shadow-2xl flex-col gap-1.5">
             <div class="flex items-center justify-between gap-1.5 flex-shrink-0">
                 <div class="flex items-center gap-1">
                     <button id="chatTabBtn_global" class="relative px-2 py-1 rounded-lg bg-amber-500/35 text-amber-100 font-extrabold text-[10px]">
@@ -220,18 +226,29 @@
                 </div>
             </div>
 
+            <!-- Thanh tìm người chơi chưa kết bạn theo @username ngay trong khung chat -->
+            <div class="flex items-center gap-1 flex-shrink-0">
+                <input id="chatUserSearchInput" maxlength="24" placeholder="🔍 Tìm @username chưa kết bạn..." class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-black/45 border border-white/15 text-[10px] text-white focus:outline-none focus:border-sky-300" />
+                <button type="button" id="chatUserSearchBtn" class="btn-press px-2.5 py-1 rounded-lg bg-sky-500/35 hover:bg-sky-500/50 text-sky-100 font-extrabold text-[10px] whitespace-nowrap">Tìm</button>
+            </div>
+            <div id="chatUserSearchResults" class="hidden max-h-28 overflow-y-auto space-y-1 p-1.5 rounded-xl bg-black/50 border border-sky-400/35 flex-shrink-0"></div>
+
             <!-- Danh sách Bạn bè Online nhanh -->
             <div id="chatOnlineStrip" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 flex-shrink-0"></div>
             <!-- Thanh phụ theo kênh (Nhóm / PM) -->
             <div id="chatSubBar" class="flex items-center gap-1.5 min-h-[20px] flex-shrink-0"></div>
-            <!-- Danh sách tin nhắn tự giãn theo kích thước kéo -->
-            <div id="chatMessages" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1"></div>
+            <!-- Danh sách tin nhắn tự giãn theo kích thước kéo (kéo lên xuống mượt trên cả PC & điện thoại!) -->
+            <div id="chatMessages" class="chat-scroll-box flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1"></div>
             <!-- Thanh Sticker Mèo -->
             <div id="chatStickerBar" class="hidden flex items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-black/35 flex-shrink-0"></div>
-            <!-- Ô gửi tin nhắn an toàn (chỉ chữ <=120 ký tự + Sticker, chặn 100% link & ảnh) -->
+            <!-- Ô gửi tin nhắn hỗ trợ Chữ + Sticker + Hình Ảnh (vẫn chặn 100% link lạ & lọc từ cấm) -->
             <form id="chatForm" class="flex items-center gap-1 flex-shrink-0">
                 <button type="button" id="chatStickerToggleBtn" class="btn-press px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm" title="Sticker Mèo">😺</button>
-                <input id="chatInput" maxlength="120" placeholder="Nhắn tin (tối đa 120 ký tự, cấm link)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-300" />
+                <label class="btn-press px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm cursor-pointer flex items-center justify-center" title="Gửi hình ảnh">
+                    📷
+                    <input type="file" id="chatImgFileInp" accept="image/*" class="hidden" />
+                </label>
+                <input id="chatInput" maxlength="120" placeholder="Nhắn tin hoặc gửi 📷 ảnh (cấm link)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-300" />
                 <button type="submit" class="btn-press px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">Gửi</button>
             </form>
         </div>
@@ -248,7 +265,7 @@
         </div>
     </div>
 
-    <!-- CỬA SỔ CHAT RIÊNG TÁCH BIỆT KHI BẤM BONG BÓNG CHAT RIÊNG (CHẶN ẢNH & LINK, KÉO DÀI ĐƯỢC) -->
+    <!-- CỬA SỔ CHAT RIÊNG TÁCH BIỆT KHI BẤM BONG BÓNG CHAT RIÊNG (HỖ TRỢ GỬI ẢNH, KÉO DÀI ĐƯỢC) -->
     <div id="activeHeadPopup" class="hidden fixed bottom-20 left-3 sm:left-16 z-40 w-[315px] sm:w-[350px] h-[320px] chat-resizable glass-panel rounded-2xl p-2.5 shadow-2xl flex-col gap-2 border-sky-400/40">
         <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5 flex-shrink-0">
             <div id="headPopupHeader" class="flex items-center gap-2 min-w-0"></div>
@@ -257,9 +274,13 @@
                 <button id="headCloseBtn" title="Tắt bong bóng chat này" class="btn-press px-2 py-0.5 rounded-lg bg-rose-500/25 text-rose-200 text-xs font-bold">✕</button>
             </div>
         </div>
-        <div id="headPopupMessages" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1"></div>
+        <div id="headPopupMessages" class="chat-scroll-box flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1"></div>
         <form id="headPopupForm" class="flex items-center gap-1 flex-shrink-0">
-            <input id="headPopupInput" maxlength="120" placeholder="Nhắn tin riêng (chỉ chữ & emoji, ≤120 ký tự)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-300" />
+            <label class="btn-press px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm cursor-pointer flex items-center justify-center" title="Gửi hình ảnh riêng">
+                📷
+                <input type="file" id="headImgFileInp" accept="image/*" class="hidden" />
+            </label>
+            <input id="headPopupInput" maxlength="120" placeholder="Nhắn tin hoặc gửi 📷 ảnh (≤120 ký tự)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-300" />
             <button type="submit" class="btn-press px-3 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-extrabold text-xs">Gửi</button>
         </form>
     </div>
@@ -359,12 +380,16 @@
     <div id="posterModal" class="fixed inset-0 z-[92] bg-black/92 hidden items-center justify-center p-2">
         <div class="glass-panel rounded-3xl w-[95vw] max-w-6xl h-[88vh] p-3 sm:p-4 flex flex-col gap-2.5 shadow-2xl border-amber-300/70 text-center">
             <div class="flex items-center justify-between gap-2 flex-shrink-0">
-                <span id="posterTitleText" class="text-sm sm:text-base font-extrabold text-amber-200">📢 Thông Báo Toàn Server</span>
-                <button id="closePosterBtn" class="btn-press px-3.5 py-1.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs">✕ Đóng (<span id="posterCountdown">10</span>s)</button>
+                <span id="posterTitleText" class="text-sm sm:text-base font-extrabold text-amber-200 truncate">📢 Thông Báo Toàn Server</span>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button id="posterUnmuteBtn" class="hidden btn-press px-2.5 py-1.5 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">🔊 Bật Tiếng</button>
+                    <button id="closePosterBtn" class="btn-press px-3.5 py-1.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs">✕ Đóng (<span id="posterCountdown">10</span>s)</button>
+                </div>
             </div>
-            <div class="flex-1 min-h-0 flex items-center justify-center bg-black/60 rounded-2xl border border-amber-300/35 overflow-hidden">
+            <div class="relative flex-1 min-h-0 flex items-center justify-center bg-black/75 rounded-2xl border border-amber-300/35 overflow-hidden">
                 <img id="posterImgEl" src="" alt="Poster Sự Kiện" class="w-full h-full object-contain" />
-                <video id="posterVideoEl" src="" autoplay muted playsinline loop class="hidden w-full h-full object-contain"></video>
+                <video id="posterVideoEl" src="" autoplay muted playsinline loop controls preload="auto" class="hidden w-full h-full object-contain bg-black"></video>
+                <iframe id="posterIframeEl" src="" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen class="hidden w-full h-full border-0 bg-black"></iframe>
             </div>
             <div id="posterCaptionText" class="text-xs sm:text-sm text-amber-100/95 font-bold flex-shrink-0"></div>
         </div>
@@ -4938,11 +4963,483 @@
         }
     }
 
+    // ==========================================
+    // OFFSCREEN PRE-RENDERED REALISTIC PARK MAP (3200×2200 -> 1 LẦN VẼ DUY NHẤT, 60FPS MƯỢT NGAY CẢ KHI ĐÔNG NGƯỜI!)
+    // ==========================================
+    let parkStaticCanvas = null;
+    let parkLastZoneLabel = '';
+    let parkFrameTick = 0;
+
+    function buildParkStaticMap() {
+        if (parkStaticCanvas) return parkStaticCanvas;
+        const off = document.createElement('canvas');
+        off.width = PARK_W;
+        off.height = PARK_H;
+        const ctx = off.getContext('2d');
+
+        // 1. NỀN CỎ TỰ NHIÊN NHIỀU LỚP + HOA DẠI & ĐÁ CUỘI
+        const grassGrad = ctx.createLinearGradient(0, 0, PARK_W, PARK_H);
+        grassGrad.addColorStop(0, '#86efac');
+        grassGrad.addColorStop(0.45, '#4ade80');
+        grassGrad.addColorStop(1, '#16a34a');
+        ctx.fillStyle = grassGrad;
+        ctx.fillRect(0, 0, PARK_W, PARK_H);
+
+        // Họa tiết cụm cỏ & hoa li ti mềm mại
+        for (let i = 0; i < 240; i++) {
+            const gx = (i * 419) % (PARK_W - 120) + 60;
+            const gy = (i * 283) % (PARK_H - 120) + 60;
+            ctx.fillStyle = i % 3 === 0 ? 'rgba(22,101,52,0.14)' : 'rgba(255,255,255,0.18)';
+            ctx.beginPath(); ctx.ellipse(gx, gy, 18 + (i % 12), 7, 0, 0, Math.PI * 2); ctx.fill();
+            if (i % 5 === 0) {
+                ctx.fillStyle = i % 10 === 0 ? '#fde047' : '#f9a8d4';
+                ctx.beginPath(); ctx.arc(gx + 5, gy - 2, 3, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        // 2. ĐẠI LỘ LÁT GẠCH ĐÁ SÁNG CÓ VIỀN BÓ VỈA
+        const drawBrickRoad = (x, y, w, h, vert) => {
+            ctx.fillStyle = '#e7d5b5';
+            ctx.fillRect(x - 6, y - 6, w + 12, h + 12);
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = 'rgba(180, 130, 70, 0.22)';
+            ctx.lineWidth = 1.5;
+            if (vert) {
+                for (let py = y; py < y + h; py += 28) {
+                    ctx.beginPath(); ctx.moveTo(x, py); ctx.lineTo(x + w, py); ctx.stroke();
+                }
+            } else {
+                for (let px = x; px < x + w; px += 28) {
+                    ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px, y + h); ctx.stroke();
+                }
+            }
+        };
+        drawBrickRoad(1520, 0, 160, PARK_H, true);
+        drawBrickRoad(0, 1030, PARK_W, 140, false);
+
+        // Quảng Trường Trung Tâm lát đá đồng tâm
+        ctx.fillStyle = '#e7d5b5';
+        ctx.beginPath(); ctx.arc(1600, 1100, 232, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath(); ctx.arc(1600, 1100, 220, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.setLineDash([14, 8]);
+        ctx.beginPath(); ctx.arc(1600, 1100, 186, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(217,119,6,0.22)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(1600, 1100, 136, 0, Math.PI * 2); ctx.stroke();
+
+        // Đế ĐÀI PHUN NƯỚC ĐÁ CẨM THẠCH 3 TẦNG (vòi nước động sẽ vẽ ở loopPark!)
+        ctx.fillStyle = 'rgba(15,23,42,0.18)';
+        ctx.beginPath(); ctx.ellipse(1605, 1110, 96, 88, 0, 0, Math.PI * 2); ctx.fill();
+        const fRim = ctx.createRadialGradient(1590, 1090, 62, 1600, 1100, 92);
+        fRim.addColorStop(0, '#f8fafc'); fRim.addColorStop(0.75, '#cbd5e1'); fRim.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = fRim;
+        ctx.beginPath(); ctx.arc(1600, 1100, 91, 0, Math.PI * 2); ctx.fill();
+        const fPool = ctx.createRadialGradient(1600, 1100, 12, 1600, 1100, 76);
+        fPool.addColorStop(0, '#7dd3fc'); fPool.addColorStop(0.65, '#0284c7'); fPool.addColorStop(1, '#075985');
+        ctx.fillStyle = fPool;
+        ctx.beginPath(); ctx.arc(1600, 1100, 77, 0, Math.PI * 2); ctx.fill();
+        // Trụ đá trung tâm đài phun nước
+        ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(1600, 1100, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(1600, 1094, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '800 14px Quicksand, sans-serif'; ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+        ctx.fillText('QUẢNG TRƯỜNG MEOW TOGETHER', 1600, 1296);
+
+        // 3. KHU VUI CHƠI MÈO PLAY ZONE (Đông Bắc: x 2150..3060, y 180..940) — ĐỒ HỌA VECTOR THỰC TẾ 100%!
+        ctx.save();
+        ctx.fillStyle = '#fef9c3'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.roundRect(2160, 190, 880, 740, 48); ctx.fill(); ctx.stroke();
+        // Thảm xốp cao su mềm kẻ ô sân chơi
+        ctx.fillStyle = 'rgba(251,191,36,0.12)';
+        for (let sx = 2200; sx < 3000; sx += 80) {
+            for (let sy = 270; sy < 890; sy += 80) {
+                if (((sx + sy) / 80) % 2 === 0) ctx.fillRect(sx, sy, 80, 80);
+            }
+        }
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.roundRect(2360, 208, 480, 40, 20); ctx.fill();
+        ctx.font = '800 16px Quicksand, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText('KHU VUI CHƠI MÈO PLAY ZONE (+Xu & Hạnh Phúc)', 2600, 234);
+
+        // 3A. CẦU TRƯỢT CẦU VỒNG THỰC TẾ (2320, 390) — Tháp gỗ, cầu thang bậc, mái che, máng trượt 3D bóng mượt + hố cát đáp!
+        (() => {
+            const cx = 2320, cy = 415;
+            // Hố đệm cát đáp phía bên phải
+            ctx.fillStyle = '#fde68a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.roundRect(cx - 10, cy + 12, 130, 44, 16); ctx.fill(); ctx.stroke();
+            // Bóng đổ công trình
+            ctx.fillStyle = 'rgba(0,0,0,0.16)';
+            ctx.beginPath(); ctx.ellipse(cx - 28, cy + 36, 54, 16, 0, 0, Math.PI * 2); ctx.fill();
+            // Khung trụ gỗ tháp leo
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(cx - 64, cy - 68, 10, 102);
+            ctx.fillRect(cx - 12, cy - 68, 10, 102);
+            // Bậc thang gỗ leo lên (bên trái)
+            ctx.strokeStyle = '#78350f'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(cx - 94, cy + 32); ctx.lineTo(cx - 62, cy - 36); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx - 78, cy + 32); ctx.lineTo(cx - 48, cy - 36); ctx.stroke();
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4;
+            for (let s = 0; s < 5; s++) {
+                const tS = s / 4;
+                ctx.beginPath();
+                ctx.moveTo(cx - 90 + tS * 28, cy + 22 - tS * 52);
+                ctx.lineTo(cx - 75 + tS * 28, cy + 22 - tS * 52);
+                ctx.stroke();
+            }
+            // Sàn đứng trên cao + lan can an toàn
+            ctx.fillStyle = '#b45309'; ctx.fillRect(cx - 68, cy - 38, 68, 12);
+            ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 3;
+            ctx.strokeRect(cx - 64, cy - 60, 58, 22);
+            // Mái che sọc đỏ-trắng dễ thương
+            ctx.beginPath(); ctx.moveTo(cx - 76, cy - 68); ctx.lineTo(cx - 33, cy - 102); ctx.lineTo(cx + 10, cy - 68); ctx.closePath();
+            ctx.fillStyle = '#ef4444'; ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.moveTo(cx - 52, cy - 68); ctx.lineTo(cx - 33, cy - 102); ctx.lineTo(cx - 14, cy - 68); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 2; ctx.stroke();
+            // Máng trượt cầu vồng 3D uốn lượn bóng sáng
+            const slideColors = ['#ef4444', '#f59e0b', '#22c55e', '#38bdf8'];
+            slideColors.forEach((col, i) => {
+                ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(cx - 4, cy - 34 + i * 5);
+                ctx.bezierCurveTo(cx + 36, cy - 30 + i * 5, cx + 52, cy + 24 + i * 3, cx + 96, cy + 26 + i * 3);
+                ctx.stroke();
+            });
+            // Thành máng kim loại bóng 2 bên
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx - 4, cy - 39);
+            ctx.bezierCurveTo(cx + 36, cy - 35, cx + 52, cy + 19, cx + 98, cy + 21);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx - 4, cy - 14);
+            ctx.bezierCurveTo(cx + 36, cy - 10, cx + 52, cy + 39, cx + 98, cy + 41);
+            ctx.stroke();
+            // Chữ biển gỗ
+            ctx.font = '800 13px Quicksand, sans-serif'; ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+            ctx.fillText('Cầu Trượt Cầu Vồng', cx + 10, cy + 74);
+        })();
+
+        // 3B. ĐẾ ĐU QUAY HOÀNG GIA (2600, 395) — Phần mái & ngựa gỗ quay sống động sẽ vẽ ở loopPark!
+        (() => {
+            const cx = 2600, cy = 400;
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            ctx.beginPath(); ctx.ellipse(cx + 4, cy + 28, 92, 34, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath(); ctx.ellipse(cx, cy + 22, 86, 30, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fde68a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.ellipse(cx, cy + 14, 84, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.font = '800 13px Quicksand, sans-serif'; ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+            ctx.fillText('Đu Quay Hoàng Gia', cx, cy + 68);
+        })();
+
+        // 3C. LÂU ĐÀI LEO TRÈO MÈO THỰC TẾ (2880, 405)
+        (() => {
+            const cx = 2880, cy = 415;
+            ctx.fillStyle = 'rgba(0,0,0,0.16)';
+            ctx.beginPath(); ctx.ellipse(cx, cy + 36, 86, 22, 0, 0, Math.PI * 2); ctx.fill();
+            // Tường thành chính
+            ctx.fillStyle = '#fbcfe8'; ctx.strokeStyle = '#be185d'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(cx - 58, cy - 34, 116, 68, 6); ctx.fill(); ctx.stroke();
+            // 2 Tháp tròn 2 bên + mái chóp xanh tím + cờ bay
+            [-56, 56].forEach((ox) => {
+                ctx.fillStyle = '#fce7f3'; ctx.strokeStyle = '#be185d'; ctx.lineWidth = 2.5;
+                ctx.fillRect(cx + ox - 18, cy - 64, 36, 98); ctx.strokeRect(cx + ox - 18, cy - 64, 36, 98);
+                ctx.fillStyle = '#6366f1';
+                ctx.beginPath(); ctx.moveTo(cx + ox - 24, cy - 62); ctx.lineTo(cx + ox, cy - 106); ctx.lineTo(cx + ox + 24, cy - 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath(); ctx.moveTo(cx + ox, cy - 106); ctx.lineTo(cx + ox + 16, cy - 100); ctx.lineTo(cx + ox, cy - 94); ctx.closePath(); ctx.fill();
+                // Cửa sổ vòm tháp
+                ctx.fillStyle = '#312e81';
+                ctx.beginPath(); ctx.roundRect(cx + ox - 6, cy - 42, 12, 18, [6, 6, 0, 0]); ctx.fill();
+            });
+            // Cổng vòm hình tai mèo
+            ctx.fillStyle = '#78350f';
+            ctx.beginPath(); ctx.roundRect(cx - 18, cy - 6, 36, 40, [18, 18, 0, 0]); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(cx - 16, cy - 2); ctx.lineTo(cx - 12, cy - 18); ctx.lineTo(cx - 4, cy - 5); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(cx + 16, cy - 2); ctx.lineTo(cx + 12, cy - 18); ctx.lineTo(cx + 4, cy - 5); ctx.fill();
+            ctx.font = '800 13px Quicksand, sans-serif'; ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+            ctx.fillText('Lâu Đài Leo Trèo Mèo', cx, cy + 62);
+        })();
+
+        // 3D. ĐƯỜNG ĐUA VÒNG NHẢY (2340, 690)
+        (() => {
+            const cx = 2340, cy = 695;
+            ctx.fillStyle = '#bbf7d0'; ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.roundRect(cx - 95, cy - 30, 190, 68, 22); ctx.fill(); ctx.stroke();
+            [-54, 0, 54].forEach((ox, idx) => {
+                ctx.fillStyle = '#64748b'; ctx.fillRect(cx + ox - 14, cy + 16, 28, 6);
+                ctx.strokeStyle = ['#ef4444', '#f59e0b', '#3b82f6'][idx]; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.ellipse(cx + ox, cy - 8, 16, 26, 0, 0, Math.PI * 2); ctx.stroke();
+            });
+            ctx.font = '800 13px Quicksand, sans-serif'; ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+            ctx.fillText('Đường Đua Vòng Nhảy', cx, cy + 60);
+        })();
+
+        // 3E. NHÀ BÓNG CATNIP THỰC TẾ (2610, 685)
+        (() => {
+            const cx = 2610, cy = 695;
+            ctx.fillStyle = '#f472b6'; ctx.strokeStyle = '#db2777'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.roundRect(cx - 72, cy - 38, 144, 76, 20); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fdf2f8';
+            ctx.beginPath(); ctx.roundRect(cx - 60, cy - 28, 120, 56, 14); ctx.fill();
+            const bCols = ['#ef4444', '#f59e0b', '#22c55e', '#38bdf8', '#a855f7', '#f472b6', '#facc15'];
+            for (let bi = 0; bi < 42; bi++) {
+                const bx = cx - 48 + ((bi * 29) % 98);
+                const by = cy - 18 + ((bi * 17) % 38);
+                ctx.fillStyle = bCols[bi % bCols.length];
+                ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.55)';
+                ctx.beginPath(); ctx.arc(bx - 2, by - 2, 2.2, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.font = '800 13px Quicksand, sans-serif'; ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+            ctx.fillText('Nhà Bóng Catnip', cx, cy + 60);
+        })();
+
+        // 3F. HỒ CÁT BỚI MÈO THỰC TẾ (2870, 695)
+        (() => {
+            const cx = 2870, cy = 695;
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath(); ctx.roundRect(cx - 76, cy - 38, 152, 76, 12); ctx.fill();
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath(); ctx.roundRect(cx - 64, cy - 28, 128, 56, 8); ctx.fill();
+            // Lâu đài cát nhỏ & xô đỏ
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(cx - 18, cy - 12, 36, 22);
+            ctx.beginPath(); ctx.moveTo(cx - 20, cy - 12); ctx.lineTo(cx - 12, cy - 24); ctx.lineTo(cx - 4, cy - 12); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(cx + 4, cy - 12); ctx.lineTo(cx + 12, cy - 24); ctx.lineTo(cx + 20, cy - 12); ctx.fill();
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(cx + 30, cy - 4, 14, 16);
+            ctx.font = '800 13px Quicksand, sans-serif'; ctx.fillStyle = '#78350f'; ctx.textAlign = 'center';
+            ctx.fillText('Hồ Cát Bới Mèo', cx, cy + 60);
+        })();
+        ctx.restore();
+
+        // 4. BÃI BIỂN & BẾN TÀU HOÀNG HÔN THỰC TẾ (Tây Nam: x 80..1280, y 1400..2160)
+        ctx.save();
+        const sandG = ctx.createLinearGradient(80, 1400, 80, 1760);
+        sandG.addColorStop(0, '#fef08a'); sandG.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = sandG;
+        ctx.beginPath(); ctx.roundRect(80, 1400, 1200, 740, 50); ctx.fill();
+        const seaG = ctx.createLinearGradient(80, 1735, 80, 2140);
+        seaG.addColorStop(0, '#67e8f9'); seaG.addColorStop(0.25, '#0ea5e9'); seaG.addColorStop(1, '#0369a1');
+        ctx.fillStyle = seaG;
+        ctx.beginPath(); ctx.roundRect(80, 1735, 1200, 405, [0, 0, 50, 50]); ctx.fill();
+        // Bọt trắng bờ biển
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillRect(80, 1732, 1200, 10);
+
+        // Cầu gỗ bến tàu thực tế có trụ cọc & lan can dây thừng
+        ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(618, 1666, 110, 322);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(610, 1660, 110, 320);
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2.5;
+        for (let py = 1672; py < 1978; py += 18) { ctx.beginPath(); ctx.moveTo(610, py); ctx.lineTo(720, py); ctx.stroke(); }
+        [1680, 1775, 1870, 1965].forEach((py) => {
+            ctx.fillStyle = '#451a03';
+            ctx.beginPath(); ctx.arc(614, py, 7, 0, Math.PI * 2); ctx.arc(716, py, 7, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Ô dù sọc bãi biển + ghế nằm tắm nắng
+        const drawBeachUmbrella = (ux, uy, col1) => {
+            ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(ux + 12, uy + 14, 38, 16, 0, 0, Math.PI * 2); ctx.fill();
+            // Ghế tắm nắng
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(ux - 38, uy + 12, 32, 14, 4); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.roundRect(ux + 8, uy + 12, 32, 14, 4); ctx.fill(); ctx.stroke();
+            // Tán dù sọc 8 múi
+            for (let k = 0; k < 8; k++) {
+                ctx.fillStyle = k % 2 === 0 ? col1 : '#ffffff';
+                ctx.beginPath(); ctx.moveTo(ux, uy - 12);
+                ctx.arc(ux, uy - 12, 34, (k * Math.PI) / 4, ((k + 1) * Math.PI) / 4);
+                ctx.closePath(); ctx.fill();
+            }
+            ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(ux, uy - 12, 5, 0, Math.PI * 2); ctx.fill();
+        };
+        drawBeachUmbrella(280, 1590, '#ef4444');
+        drawBeachUmbrella(460, 1600, '#0ea5e9');
+        drawBeachUmbrella(920, 1595, '#f97316');
+
+        // Cây dừa nghiêng lá xòe thực tế
+        const drawPalmTree = (px, py, flip) => {
+            ctx.save(); ctx.translate(px, py); ctx.scale(flip, 1);
+            ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(18, 16, 36, 12, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#92400e'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(0, 12); ctx.quadraticCurveTo(14, -40, 26, -82); ctx.stroke();
+            ctx.fillStyle = '#78350f';
+            ctx.beginPath(); ctx.arc(22, -74, 6, 0, Math.PI * 2); ctx.arc(31, -72, 6, 0, Math.PI * 2); ctx.fill();
+            const angles = [-2.7, -2.1, -1.5, -0.8, -0.2, 0.35];
+            angles.forEach((ang) => {
+                ctx.save(); ctx.translate(26, -82); ctx.rotate(ang);
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath(); ctx.ellipse(26, 0, 30, 8, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#4ade80';
+                ctx.beginPath(); ctx.ellipse(24, -2, 22, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            });
+            ctx.restore();
+        };
+        drawPalmTree(180, 1560, 1);
+        drawPalmTree(1130, 1570, -1);
+        ctx.font = '800 18px Quicksand, sans-serif'; ctx.fillStyle = '#92400e'; ctx.textAlign = 'center';
+        ctx.fillText('BÃI BIỂN & BẾN TÀU HOÀNG HÔN', 680, 1456);
+        ctx.restore();
+
+        // 5. VƯỜN HOA ANH ĐÀO & HỒ CÁ KOI THỰC TẾ (Tây Bắc: x 120..1160, y 160..920)
+        ctx.save();
+        ctx.fillStyle = '#fce7f3'; ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(140, 180, 980, 720, 48); ctx.fill(); ctx.stroke();
+        // Viền đá quanh hồ Koi
+        ctx.fillStyle = '#94a3b8';
+        for (let a = 0; a < Math.PI * 2; a += 0.24) {
+            const rx = 630 + Math.cos(a) * 348, ry = 560 + Math.sin(a) * 206;
+            ctx.beginPath(); ctx.ellipse(rx, ry, 18, 12, a, 0, Math.PI * 2); ctx.fill();
+        }
+        const koiG = ctx.createRadialGradient(630, 560, 40, 630, 560, 340);
+        koiG.addColorStop(0, '#38bdf8'); koiG.addColorStop(0.7, '#0284c7'); koiG.addColorStop(1, '#075985');
+        ctx.fillStyle = koiG;
+        ctx.beginPath(); ctx.ellipse(630, 560, 338, 198, 0, 0, Math.PI * 2); ctx.fill();
+        // Lá sen & hoa súng nổi trên mặt hồ
+        [[400, 480], [450, 640], [820, 500], [860, 620], [500, 430]].forEach(([lx, ly], idx) => {
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, 20, 0.25, Math.PI * 2 - 0.25); ctx.closePath(); ctx.fill();
+            if (idx % 2 === 0) {
+                ctx.fillStyle = '#f472b6';
+                ctx.beginPath(); ctx.arc(lx, ly, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath(); ctx.arc(lx, ly, 3, 0, Math.PI * 2); ctx.fill();
+            }
+        });
+        // Cầu gỗ đỏ Nhật Bản bắc qua Hồ Cá Koi
+        ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(578, 336, 120, 460);
+        ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.roundRect(570, 330, 120, 460, 14); ctx.fill();
+        ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 2;
+        for (let by = 346; by < 782; by += 18) { ctx.beginPath(); ctx.moveTo(576, by); ctx.lineTo(684, by); ctx.stroke(); }
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(572, 330, 10, 460); ctx.fillRect(678, 330, 10, 460);
+        [338, 480, 620, 778].forEach((ly) => {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.arc(577, ly, 6, 0, Math.PI * 2); ctx.arc(683, ly, 6, 0, Math.PI * 2); ctx.fill();
+        });
+        // Cây Hoa Anh Đào nhiều tầng tán + cánh hoa rụng
+        [[240, 290], [420, 275], [880, 285], [1020, 440], [230, 770], [1010, 790]].forEach(([tx, ty]) => {
+            ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.beginPath(); ctx.ellipse(tx, ty + 34, 44, 14, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#78350f'; ctx.fillRect(tx - 9, ty - 6, 18, 42);
+            ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(tx, ty - 20, 46, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f9a8d4'; ctx.beginPath(); ctx.arc(tx - 20, ty - 14, 30, 0, Math.PI * 2); ctx.arc(tx + 22, ty - 12, 28, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fce7f3'; ctx.beginPath(); ctx.arc(tx - 6, ty - 34, 24, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.font = '800 18px Quicksand, sans-serif'; ctx.fillStyle = '#9d174d'; ctx.textAlign = 'center';
+        ctx.fillText('VƯỜN ANH ĐÀO & HỒ CÁ KOI', 630, 224);
+        ctx.restore();
+
+        // 6. KHU CẮM TRẠI & LỬA TRẠI ĐÊM THỰC TẾ (Đông Nam: x 2100..3060, y 1340..2080)
+        ctx.save();
+        ctx.fillStyle = '#dcfce7'; ctx.strokeStyle = '#15803d'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(2120, 1360, 920, 700, 48); ctx.fill(); ctx.stroke();
+        const drawTent = (tx, ty, c1, c2) => {
+            ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(tx, ty + 28, 58, 16, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = c1; ctx.beginPath(); ctx.moveTo(tx - 52, ty + 24); ctx.lineTo(tx, ty - 42); ctx.lineTo(tx + 52, ty + 24); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = c2; ctx.beginPath(); ctx.moveTo(tx, ty - 42); ctx.lineTo(tx + 52, ty + 24); ctx.lineTo(tx + 12, ty + 24); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(tx - 18, ty + 24); ctx.lineTo(tx, ty - 10); ctx.lineTo(tx + 18, ty + 24); ctx.closePath(); ctx.fill();
+        };
+        drawTent(2340, 1560, '#f97316', '#ea580c');
+        drawTent(2820, 1560, '#0ea5e9', '#0284c7');
+        drawTent(2580, 1920, '#eab308', '#ca8a04');
+        // Vòng đá hố lửa trại + củi chéo (ngọn lửa động vẽ ở loopPark!)
+        ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.arc(2580, 1730, 32, 0, Math.PI * 2); ctx.fill();
+        for (let a = 0; a < Math.PI * 2; a += 0.52) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath(); ctx.arc(2580 + Math.cos(a) * 32, 1730 + Math.sin(a) * 26, 8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(2560, 1740); ctx.lineTo(2600, 1720); ctx.moveTo(2560, 1720); ctx.lineTo(2600, 1740); ctx.stroke();
+        // Rừng thông nhiều tầng
+        [[2210, 1480], [2950, 1480], [2210, 1960], [2950, 1960], [2210, 1720], [2950, 1720]].forEach(([px, py]) => {
+            ctx.fillStyle = '#78350f'; ctx.fillRect(px - 6, py + 12, 12, 22);
+            [[0, 26, '#15803d'], [-18, 22, '#16a34a'], [-34, 17, '#22c55e']].forEach(([dy, r, col]) => {
+                ctx.fillStyle = col;
+                ctx.beginPath(); ctx.moveTo(px - r, py + dy + 16); ctx.lineTo(px, py + dy - 18); ctx.lineTo(px + r, py + dy + 16); ctx.closePath(); ctx.fill();
+            });
+        });
+        ctx.font = '800 18px Quicksand, sans-serif'; ctx.fillStyle = '#14532d'; ctx.textAlign = 'center';
+        ctx.fillText('KHU CẮM TRẠI & LỬA TRẠI ĐÊM', 2580, 1408);
+        ctx.restore();
+
+        // 7. ĐẠI LỘ PHỐ CAFE & SÂN KHẤU SỰ KIỆN THỰC TẾ (Phía Bắc Quảng Trường)
+        ctx.save();
+        ctx.fillStyle = '#ffedd5'; ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(1260, 140, 680, 460, 36); ctx.fill(); ctx.stroke();
+        // 2 Cửa hiệu Cafe mái hiên sọc
+        [[1375, 310, '#f43f5e', 'MEOW CAFE'], [1825, 310, '#0ea5e9', 'BAKERY']].forEach(([sx, sy, roofCol, sign]) => {
+            ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.roundRect(sx - 64, sy - 46, 128, 86, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#bae6fd'; ctx.fillRect(sx - 46, sy - 8, 42, 34); ctx.strokeRect(sx - 46, sy - 8, 42, 34);
+            ctx.fillStyle = '#92400e'; ctx.fillRect(sx + 10, sy - 8, 34, 48);
+            // Mái hiên sọc
+            for (let k = 0; k < 6; k++) {
+                ctx.fillStyle = k % 2 === 0 ? roofCol : '#ffffff';
+                ctx.fillRect(sx - 68 + k * 22.6, sy - 58, 22.6, 22);
+            }
+            ctx.fillStyle = '#78350f'; ctx.fillRect(sx - 48, sy - 76, 96, 18);
+            ctx.font = '800 10px Quicksand, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
+            ctx.fillText(sign, sx, sy - 63);
+        });
+        // Sân khấu biểu diễn ca nhạc ngoài trời
+        ctx.fillStyle = '#1e1b4b'; ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(1505, 250, 190, 96, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#312e81'; ctx.fillRect(1515, 314, 170, 26);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(1482, 274, 20, 62); ctx.fillRect(1698, 274, 20, 62);
+        ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(1492, 294, 6, 0, Math.PI * 2); ctx.arc(1492, 316, 7, 0, Math.PI * 2); ctx.arc(1708, 294, 6, 0, Math.PI * 2); ctx.arc(1708, 316, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '800 16px Quicksand, sans-serif'; ctx.fillStyle = '#9a3412'; ctx.textAlign = 'center';
+        ctx.fillText('ĐẠI LỘ PHỐ CAFE & SÂN KHẤU SỰ KIỆN', 1600, 188);
+        ctx.restore();
+
+        // 8. KHU ẨM THỰC & QUẦY HÀNG THỰC TẾ (Phía Nam Quảng Trường)
+        ctx.save();
+        ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(1260, 1440, 720, 600, 42); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.roundRect(1370, 1460, 500, 38, 18); ctx.fill();
+        ctx.font = '800 15px Quicksand, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText('KHU ẨM THỰC & CỬA HÀNG THỰC PHẨM MÈO', 1620, 1484);
+        [
+            { x: 1410, y: 1625, col: '#ec4899', lb: 'Quầy Trà Sữa' },
+            { x: 1620, y: 1605, col: '#f97316', lb: 'Tiệm Mì Ramen' },
+            { x: 1830, y: 1625, col: '#10b981', lb: 'Thực Phẩm Mèo' }
+        ].forEach((st) => {
+            ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.beginPath(); ctx.roundRect(st.x - 66, st.y - 36, 136, 80, 12); ctx.fill();
+            ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(st.x - 68, st.y + 4, 136, 36, 8); ctx.fill();
+            ctx.fillStyle = '#fde68a'; ctx.fillRect(st.x - 72, st.y, 144, 10);
+            ctx.fillStyle = '#78350f'; ctx.fillRect(st.x - 62, st.y - 42, 6, 44); ctx.fillRect(st.x + 56, st.y - 42, 6, 44);
+            for (let k = 0; k < 6; k++) {
+                ctx.fillStyle = k % 2 === 0 ? st.col : '#ffffff';
+                ctx.fillRect(st.x - 72 + k * 24, st.y - 54, 24, 18);
+            }
+            ctx.font = '800 12px Quicksand, sans-serif'; ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'center';
+            ctx.fillText(st.lb, st.x, st.y + 28);
+        });
+        ctx.restore();
+
+        // 9. CÁC BĂNG GHẾ GỖ CÔNG VIÊN CHI TIẾT CÓ BÓNG ĐỔ & TAY VỊN SẮT
+        PARK_BENCHES.forEach((b) => {
+            ctx.save(); ctx.translate(b.x, b.y);
+            ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(2, 14, 38, 8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#334155'; ctx.fillRect(-32, -16, 5, 30); ctx.fillRect(27, -16, 5, 30);
+            ctx.fillStyle = '#b45309'; ctx.fillRect(-35, -18, 70, 6); ctx.fillRect(-35, -10, 70, 6);
+            ctx.fillStyle = '#92400e'; ctx.fillRect(-36, -2, 72, 10);
+            ctx.restore();
+        });
+
+        parkStaticCanvas = off;
+        return off;
+    }
+
     function openCatParkModal() {
         const g = G();
         if (g.isVisiting()) { g.showToast('Hãy về quán của bạn trước khi ra Công Viên Mèo! 🏠'); return; }
         parkRunning = true;
         parkSelectedPlayer = null;
+        parkLastZoneLabel = '';
+        buildParkStaticMap();
         const cats = g.getCats();
         if (parkSelectedCatIdx >= cats.length) parkSelectedCatIdx = 0;
         const sel = document.getElementById('parkCatSelect');
@@ -4950,7 +5447,6 @@
             sel.innerHTML = cats.map((c, i) => `<option value="${i}" ${i === parkSelectedCatIdx ? 'selected' : ''}>${g.escapeHtml(c.name)} (★${c.tier || 1})</option>`).join('');
         }
         document.getElementById('catParkModal').classList.replace('hidden', 'flex');
-        // Đảm bảo nhân vật KHÔNG BAO GIỜ bị kẹt trong bồn nước khi mở Công Viên!
         if (isParkWater(parkMyPos.x, parkMyPos.y)) {
             parkMyPos.x = 1600; parkMyPos.y = 1255; parkMyPos.tx = 1600; parkMyPos.ty = 1255;
         }
@@ -4966,10 +5462,13 @@
     function resizeParkCanvas() {
         const c = document.getElementById('catParkCanvas');
         if (!c) return;
-        c.width = window.innerWidth;
-        c.height = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        c.width = Math.round(window.innerWidth * dpr);
+        c.height = Math.round(window.innerHeight * dpr);
         c.style.width = window.innerWidth + 'px';
         c.style.height = window.innerHeight + 'px';
+        const ctx = c.getContext('2d');
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
     function closeCatParkModal() {
@@ -4981,22 +5480,24 @@
 
     function buildParkActors() {
         const g = G();
-        const visibleList = (g.getVisiblePlayers ? g.getVisiblePlayers() : g.getPublicCafes()).filter((c) => c.id !== g.getMyId() && c.username !== 'admin2k').slice(0, 26);
-        const greetings = ['Meow~ ra Bãi Biển hóng gió không? 🏖️', 'Khu Vui Chơi Mèo rộng quá trời! 🎡', 'Hồ Cá Koi đẹp như Play Together luôn! 🌸', 'Ai cắm trại đốt lửa trại không? 🏕️', 'Bé mèo nhà bạn bước chân dễ thương ghê! 🐾'];
+        const visibleList = (g.getVisiblePlayers ? g.getVisiblePlayers() : g.getPublicCafes()).filter((c) => c.id !== g.getMyId() && c.username !== 'admin2k').slice(0, 60);
+        const greetings = ['Meow~ ra Bãi Biển hóng gió không? 🏖️', 'Cầu trượt cầu vồng đẹp quá trời! 🛝', 'Hồ Cá Koi đẹp như thật luôn! 🌸', 'Ai cắm trại đốt lửa trại không? 🏕️', 'Bé mèo nhà bạn dễ thương ghê! 🐾'];
         parkActors = visibleList.map((c, idx) => {
             const firstCat = (c.cats && c.cats[0]) ? c.cats[0] : { name: 'Mèo', rarity: 'common', fur: '#f59e42', secondary: '#c2410c', belly: '#fff', collar: '#ef4444', pattern: 'tabby' };
+            let sx = 900 + ((idx * 373) % 1400), sy = 650 + ((idx * 297) % 900);
+            if (isParkWater(sx, sy)) { sx = 1480 + (idx % 5) * 60; sy = 1260 + (idx % 4) * 40; }
+            const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Bạn Bè');
+            const tag = (c.guildTag ? `[${c.guildTag}] ` : '') + nm;
             return {
-                id: c.id, cafe: c,
-                name: (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || 'Bạn Bè'),
+                id: c.id, cafe: c, name: nm, tag, _tagW: Math.min(180, tag.length * 7.2 + 16),
                 username: c.username || '', avatar: c.avatar || '🐱', guildTag: c.guildTag || '', level: c.level || 1,
                 cat: firstCat,
-                x: 900 + ((idx * 373) % 1400),
-                y: 650 + ((idx * 297) % 900),
+                x: sx, y: sy,
                 tx: 500 + ((idx * 557) % 2200),
                 ty: 400 + ((idx * 389) % 1400),
                 walkPhase: idx, dir: 1,
                 shirt: ['#38bdf8', '#f472b6', '#a78bfa', '#34d399', '#fb923c', '#facc15'][idx % 6],
-                bubble: idx % 2 === 0 ? greetings[idx % greetings.length] : '',
+                bubble: idx % 3 === 0 ? greetings[idx % greetings.length] : '',
                 bubbleUntil: Date.now() + 14000 + idx * 2500
             };
         });
@@ -5007,11 +5508,17 @@
         const canvas = document.getElementById('catParkCanvas');
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
-        const VW = canvas.width, VH = canvas.height;
+        const VW = window.innerWidth, VH = window.innerHeight;
         const now = Date.now(), t = now * 0.001;
         const g = G(), gs = g.getState();
+        parkFrameTick++;
 
-        // Di chuyển tự do khắp thế giới 3200×2200 (CÓ VA CHẠM VÙNG NƯỚC THỰC TẾ — KHÔNG THỂ ĐI XUỐNG NƯỚC!)
+        // Tự đẩy ra khỏi nước nếu lỡ ở vị trí không hợp lệ
+        if (isParkWater(parkMyPos.x, parkMyPos.y)) {
+            parkMyPos.x = 1600; parkMyPos.y = 1255; parkMyPos.tx = 1600; parkMyPos.ty = 1255;
+        }
+
+        // Di chuyển tự do khắp thế giới 3200×2200 (chặn xuống nước thực tế!)
         const spd = 6.2;
         let moved = false;
         let nx = parkMyPos.x, ny = parkMyPos.y;
@@ -5050,29 +5557,31 @@
         }
         if (moved) parkMyPos.walkPhase += 0.25;
 
-        // Camera smooth follow toàn thế giới 3200×2200
         const targetCamX = g.clamp(parkMyPos.x - VW / 2, 0, Math.max(0, PARK_W - VW));
         const targetCamY = g.clamp(parkMyPos.y - VH / 2, 0, Math.max(0, PARK_H - VH));
         parkCam.x += (targetCamX - parkCam.x) * 0.14;
         parkCam.y += (targetCamY - parkCam.y) * 0.14;
 
-        // Nhận diện 7 phân khu Play Together (có Khu Ẩm Thực!)
+        // Cập nhật tên phân khu CHỈ KHI THAY ĐỔI (không gây reflow DOM mỗi khung hình!)
         const inPlayground = (parkMyPos.x > 2150 && parkMyPos.x < 3060 && parkMyPos.y > 180 && parkMyPos.y < 940);
         const inBeach = (parkMyPos.x > 120 && parkMyPos.x < 1260 && parkMyPos.y > 1420 && parkMyPos.y < 2140);
         const inKoi = (parkMyPos.x > 140 && parkMyPos.x < 1140 && parkMyPos.y > 160 && parkMyPos.y < 920);
         const inCamp = (parkMyPos.x > 2120 && parkMyPos.x < 3040 && parkMyPos.y > 1340 && parkMyPos.y < 2080);
         const inAvenue = (parkMyPos.x > 1220 && parkMyPos.x < 2060 && parkMyPos.y < 680);
         const inFoodCourt = (parkMyPos.x > 1240 && parkMyPos.x < 2040 && parkMyPos.y > 1420 && parkMyPos.y < 2080);
-        const zoneEl = document.getElementById('parkZoneBadge');
-        if (zoneEl) {
-            zoneEl.textContent = inPlayground ? '🎡 Khu Vui Chơi Mèo Khổng Lồ (+Xu & Hạnh Phúc!)'
-                : inFoodCourt ? '🍜 Khu Ẩm Thực & Thực Phẩm Mèo'
-                : inBeach ? '🏖️ Bãi Biển & Bến Tàu (Cấm xuống nước)'
-                : inKoi ? '🌸 Vườn Anh Đào & Hồ Cá Koi'
-                : inCamp ? '🏕️ Khu Cắm Trại & Lửa Trại'
-                : inAvenue ? '🛍️ Đại Lộ Phố Cafe & Sân Khấu'
-                : '⛲ Quảng Trường Trung Tâm';
+        const newZoneLabel = inPlayground ? '🎡 Khu Vui Chơi Mèo (+Xu & Vui!)'
+            : inFoodCourt ? '🍜 Khu Ẩm Thực & Thực Phẩm Mèo'
+            : inBeach ? '🏖️ Bãi Biển & Bến Tàu'
+            : inKoi ? '🌸 Vườn Anh Đào & Hồ Cá Koi'
+            : inCamp ? '🏕️ Khu Cắm Trại & Lửa Trại'
+            : inAvenue ? '🛍️ Đại Lộ Phố Cafe & Sân Khấu'
+            : '⛲ Quảng Trường Trung Tâm';
+        if (newZoneLabel !== parkLastZoneLabel) {
+            parkLastZoneLabel = newZoneLabel;
+            const zoneEl = document.getElementById('parkZoneBadge');
+            if (zoneEl) zoneEl.textContent = `${newZoneLabel} • 👥 ${parkActors.length + 1}`;
         }
+
         const myCats = g.getCats();
         const myCat = myCats[parkSelectedCatIdx] || myCats[0] || null;
         if (inPlayground && myCat && now - parkLastPlayRewardAt > 4200) {
@@ -5082,188 +5591,155 @@
             parkMyBubble = { text: `🎡 ${myCat.name} chơi cực vui tại Khu Vui Chơi! +18 🪙`, until: now + 3500 };
         }
 
+        // 1. BLIT DUY NHẤT PHẦN BẢN ĐỒ ĐANG TRONG KHUNG NHÌN (NHANH GẤP 10 LẦN!)
+        const sx = Math.max(0, Math.min(PARK_W - VW, Math.floor(parkCam.x)));
+        const sy = Math.max(0, Math.min(PARK_H - VH, Math.floor(parkCam.y)));
+        const sw = Math.min(VW, PARK_W - sx);
+        const sh = Math.min(VH, PARK_H - sy);
+        if (parkStaticCanvas) {
+            ctx.drawImage(parkStaticCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+        }
+
         ctx.save();
-        ctx.translate(-parkCam.x, -parkCam.y);
+        ctx.translate(-sx, -sy);
+        const inView = (x, y, pad = 160) => x >= sx - pad && x <= sx + VW + pad && y >= sy - pad && y <= sy + VH + pad;
 
-        // 1. NỀN CỎ PASTEL TƯƠI SÁNG KIỂU PLAY TOGETHER
-        const grassGrad = ctx.createLinearGradient(0, 0, PARK_W, PARK_H);
-        grassGrad.addColorStop(0, '#86efac');
-        grassGrad.addColorStop(0.5, '#4ade80');
-        grassGrad.addColorStop(1, '#22c55e');
-        ctx.fillStyle = grassGrad; ctx.fillRect(0, 0, PARK_W, PARK_H);
-
-        // Chấm cỏ & hoa dại trang trí khắp bản đồ
-        for (let gx = 100; gx < PARK_W; gx += 220) {
-            for (let gy = 100; gy < PARK_H; gy += 220) {
-                ctx.fillStyle = 'rgba(255,255,255,0.16)';
-                ctx.beginPath(); ctx.arc(gx, gy, 4, 0, Math.PI * 2); ctx.fill();
+        // 2. HIỆU ỨNG ĐỘNG THỰC TẾ — CHỈ VẼ KHI ĐANG NẰM TRONG KHUNG NHÌN CAMERA (FRUSTUM CULLING!)
+        // 2A. Tia nước phun vòm Đài Phun Nước Trung Tâm
+        if (inView(1600, 1100, 120)) {
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)'; ctx.lineWidth = 2.5;
+            for (let k = 0; k < 6; k++) {
+                const ang = (k * Math.PI) / 3 + t * 0.4;
+                const ex = 1600 + Math.cos(ang) * 52, ey = 1100 + Math.sin(ang) * 44;
+                ctx.beginPath();
+                ctx.moveTo(1600, 1090);
+                ctx.quadraticCurveTo(1600 + Math.cos(ang) * 24, 1044 + Math.sin(t * 6 + k) * 5, ex, ey);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,0.75)';
+                ctx.beginPath(); ctx.arc(ex, ey, 4 + Math.sin(t * 8 + k) * 1.8, 0, Math.PI * 2); ctx.fill();
             }
         }
-
-        // 2. ĐẠI LỘ LÁT GẠCH SÁNG NỐI LIỀN 6 KHU VỰC
-        ctx.fillStyle = '#fef3c7';
-        ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 6;
-        ctx.fillRect(1520, 0, 160, PARK_H);
-        ctx.fillRect(0, 1030, PARK_W, 140);
-        // Vòng tròn Quảng Trường Trung Tâm
-        ctx.fillStyle = '#fffbeb';
-        ctx.beginPath(); ctx.arc(1600, 1100, 220, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
-        ctx.beginPath(); ctx.arc(1600, 1100, 185, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-
-        // ĐÀI PHUN NƯỚC TRUNG TÂM LỘNG LẪY
-        ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.arc(1600, 1100, 86, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(1600, 1100, 62 + Math.sin(t * 3) * 4, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '46px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('⛲', 1600, 1116);
-        ctx.font = '800 15px Quicksand, sans-serif'; ctx.fillStyle = '#78350f';
-        ctx.fillText('QUẢNG TRƯỜNG MEOW TOGETHER', 1600, 1255);
-
-        // 3. KHU VUI CHƠI MÈO KHỔNG LỒ (Đông Bắc: x 2150..3060, y 180..940)
-        ctx.save();
-        ctx.fillStyle = '#fef9c3'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.roundRect(2160, 190, 880, 740, 48); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath(); ctx.roundRect(2360, 210, 480, 42, 20); ctx.fill();
-        ctx.font = '800 18px Quicksand, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-        ctx.fillText('🎡 KHU VUI CHƠI MÈO PLAY ZONE (+Xu & Hạnh Phúc)', 2600, 237);
-        const pgToys = [
-            { x: 2320, y: 390, icon: '🛝', label: 'Cầu Trượt Cầu Vồng' },
-            { x: 2600, y: 370, icon: '🎠', label: 'Đu Quay Mèo Con' },
-            { x: 2880, y: 400, icon: '🏰', label: 'Lâu Đài Leo Trèo' },
-            { x: 2340, y: 690, icon: '⭕', label: 'Đường Đua Vòng Nhảy' },
-            { x: 2610, y: 660, icon: '🎈', label: 'Nhà Bóng Catnip' },
-            { x: 2870, y: 700, icon: '🏖️', label: 'Hồ Cát Bới Mèo' }
-        ];
-        pgToys.forEach((ty, i) => {
-            ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
-            ctx.beginPath(); ctx.ellipse(ty.x, ty.y + 24, 62, 24, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.font = '50px sans-serif'; ctx.fillText(ty.icon, ty.x, ty.y + Math.sin(t * 2.5 + i) * 4);
-            ctx.font = '800 13px Quicksand, sans-serif'; ctx.fillStyle = '#78350f';
-            ctx.fillText(ty.label, ty.x, ty.y + 34);
-        });
-        ctx.restore();
-
-        // 4. BÃI BIỂN & BẾN TÀU PLAY TOGETHER (Tây Nam: x 80..1280, y 1400..2160)
-        ctx.save();
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath(); ctx.roundRect(80, 1400, 1200, 740, 50); ctx.fill();
-        const seaG = ctx.createLinearGradient(80, 1720, 80, 2140);
-        seaG.addColorStop(0, '#38bdf8'); seaG.addColorStop(1, '#0369a1');
-        ctx.fillStyle = seaG;
-        ctx.beginPath(); ctx.roundRect(80, 1740, 1200, 400, [0, 0, 50, 50]); ctx.fill();
-        // Sóng biển động
-        ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 4;
-        for (let i = 0; i < 6; i++) {
-            const wx = 180 + i * 190 + Math.sin(t * 2 + i) * 20;
-            ctx.beginPath(); ctx.moveTo(wx, 1760 + (i % 2) * 18); ctx.quadraticCurveTo(wx + 40, 1748, wx + 80, 1760 + (i % 2) * 18); ctx.stroke();
+        // 2B. Đu Quay Hoàng Gia xoay tròn 3D với ngựa gỗ nhấp nhô & mái chóp đèn sáng!
+        if (inView(2600, 380, 140)) {
+            const cx = 2600, cy = 400;
+            // Trụ trung tâm
+            ctx.fillStyle = '#fbbf24'; ctx.fillRect(cx - 8, cy - 66, 16, 78);
+            // 5 con ngựa gỗ quay vòng quanh trục
+            const horseCols = ['#f472b6', '#38bdf8', '#fb923c', '#a78bfa', '#34d399'];
+            for (let h = 0; h < 5; h++) {
+                const ang = t * 1.4 + (h * Math.PI * 2) / 5;
+                const hx = cx + Math.cos(ang) * 56;
+                const hy = cy + Math.sin(ang) * 16 + Math.sin(t * 4 + h) * 5;
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.moveTo(hx, cy - 52); ctx.lineTo(hx, hy + 12); ctx.stroke();
+                ctx.fillStyle = horseCols[h];
+                ctx.beginPath(); ctx.roundRect(hx - 11, hy - 6, 22, 12, 5); ctx.fill();
+                ctx.beginPath(); ctx.arc(hx + (Math.cos(ang) > 0 ? 9 : -9), hy - 9, 5, 0, Math.PI * 2); ctx.fill();
+            }
+            // Mái chóp sọc rạp xiếc xoay nhẹ
+            for (let s = 0; s < 8; s++) {
+                const a1 = t * 0.5 + (s * Math.PI) / 4;
+                const x1 = cx + Math.cos(a1) * 84, x2 = cx + Math.cos(a1 + Math.PI / 4) * 84;
+                ctx.fillStyle = s % 2 === 0 ? '#e11d48' : '#fffbeb';
+                ctx.beginPath(); ctx.moveTo(cx, cy - 96); ctx.lineTo(x1, cy - 50); ctx.lineTo(x2, cy - 50); ctx.closePath(); ctx.fill();
+            }
+            ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(cx, cy - 98, 7, 0, Math.PI * 2); ctx.fill();
         }
-        // Cầu gỗ bến tàu nhô ra biển
-        ctx.fillStyle = '#92400e'; ctx.fillRect(610, 1660, 110, 320);
-        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
-        for (let py = 1680; py < 1970; py += 26) { ctx.beginPath(); ctx.moveTo(610, py); ctx.lineTo(720, py); ctx.stroke(); }
-        ctx.font = '38px sans-serif';
-        ctx.fillText('⛱️', 280, 1590); ctx.fillText('⛱️', 460, 1600); ctx.fillText('🌴', 180, 1540); ctx.fillText('🌴', 1120, 1560); ctx.fillText('⛵', 960 + Math.sin(t) * 22, 1950);
-        ctx.font = '800 18px Quicksand, sans-serif'; ctx.fillStyle = '#92400e';
-        ctx.fillText('🏖️ BÃI BIỂN & BẾN TÀU HOÀNG HÔN', 680, 1460);
-        ctx.restore();
-
-        // 5. VƯỜN HOA ANH ĐÀO & HỒ CÁ KOI (Tây Bắc: x 120..1160, y 160..920)
-        ctx.save();
-        ctx.fillStyle = '#fce7f3'; ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.roundRect(140, 180, 980, 720, 48); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#0ea5e9'; ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.ellipse(630, 560, 340, 200, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Cầu gỗ đỏ bắc qua Hồ Cá Koi
-        ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(570, 330, 120, 460, 18); ctx.fill();
-        ctx.fillStyle = '#fef08a'; ctx.fillRect(584, 330, 6, 460); ctx.fillRect(670, 330, 6, 460);
-        for (let i = 0; i < 8; i++) {
-            const fx = 630 + Math.cos(t * 0.8 + i) * 240;
-            const fy = 560 + Math.sin(t * 1.1 + i * 1.3) * 120;
-            ctx.font = '24px sans-serif'; ctx.fillText(i % 2 ? '🐠' : '🐟', fx, fy);
+        // 2C. Sóng biển & thuyền buồm gỗ lướt sóng
+        if (inView(680, 1900, 620)) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3.5;
+            for (let i = 0; i < 6; i++) {
+                const wx = 180 + i * 190 + Math.sin(t * 2 + i) * 20;
+                ctx.beginPath(); ctx.moveTo(wx, 1765 + (i % 2) * 18); ctx.quadraticCurveTo(wx + 40, 1754, wx + 80, 1765 + (i % 2) * 18); ctx.stroke();
+            }
+            // Thuyền buồm gỗ thực tế
+            const bx = 960 + Math.sin(t * 0.8) * 32, by = 1945 + Math.cos(t * 1.5) * 4;
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath(); ctx.moveTo(bx - 30, by); ctx.lineTo(bx + 30, by); ctx.lineTo(bx + 20, by + 14); ctx.lineTo(bx - 20, by + 14); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.moveTo(bx - 2, by - 44); ctx.lineTo(bx + 24, by - 4); ctx.lineTo(bx - 2, by - 4); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#fb7185';
+            ctx.beginPath(); ctx.moveTo(bx - 6, by - 36); ctx.lineTo(bx - 22, by - 4); ctx.lineTo(bx - 6, by - 4); ctx.closePath(); ctx.fill();
         }
-        [[240, 270], [420, 260], [880, 270], [1020, 420], [230, 760], [1010, 780]].forEach(([tx, ty]) => {
-            ctx.fillStyle = '#78350f'; ctx.fillRect(tx - 10, ty, 20, 36);
-            ctx.fillStyle = '#f9a8d4'; ctx.beginPath(); ctx.arc(tx, ty - 14, 46, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#fbcfe8'; ctx.beginPath(); ctx.arc(tx - 14, ty - 22, 26, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.font = '800 18px Quicksand, sans-serif'; ctx.fillStyle = '#9d174d';
-        ctx.fillText('🌸 VƯỜN ANH ĐÀO & HỒ CÁ KOI', 630, 224);
-        ctx.restore();
+        // 2D. Cá Koi bơi uốn lượn vẽ vector thật
+        if (inView(630, 560, 360)) {
+            for (let i = 0; i < 7; i++) {
+                const ang = t * 0.65 + i * 0.9;
+                const fx = 630 + Math.cos(ang) * (120 + (i % 3) * 65);
+                const fy = 560 + Math.sin(ang * 1.2) * (75 + (i % 2) * 45);
+                const vx = -Math.sin(ang), vy = Math.cos(ang * 1.2);
+                ctx.save(); ctx.translate(fx, fy); ctx.rotate(Math.atan2(vy, vx));
+                ctx.fillStyle = i % 2 === 0 ? '#f97316' : '#fef08a';
+                ctx.beginPath(); ctx.ellipse(0, 0, 11, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-18, -5 + Math.sin(t * 10 + i) * 3); ctx.lineTo(-18, 5 + Math.sin(t * 10 + i) * 3); ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+        }
+        // 2E. Ngọn lửa trại bập bùng nhiều lớp + tia lửa bay lên
+        if (inView(2580, 1730, 100)) {
+            const fl = Math.sin(t * 11) * 4;
+            ctx.fillStyle = 'rgba(251,146,60,0.28)';
+            ctx.beginPath(); ctx.arc(2580, 1726, 42 + fl, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.moveTo(2564, 1734); ctx.quadraticCurveTo(2580, 1682 + fl, 2596, 1734); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.moveTo(2571, 1734); ctx.quadraticCurveTo(2580, 1698 - fl, 2589, 1734); ctx.closePath(); ctx.fill();
+        }
+        // 2F. Đèn sân khấu quét tia sáng
+        if (inView(1600, 300, 180)) {
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.18)';
+            ctx.beginPath(); ctx.moveTo(1525, 252); ctx.lineTo(1560 + Math.sin(t * 2.5) * 40, 345); ctx.lineTo(1610 + Math.sin(t * 2.5) * 40, 345); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+            ctx.beginPath(); ctx.moveTo(1675, 252); ctx.lineTo(1590 - Math.sin(t * 2.5) * 40, 345); ctx.lineTo(1640 - Math.sin(t * 2.5) * 40, 345); ctx.closePath(); ctx.fill();
+        }
 
-        // 6. KHU CẮM TRẠI & DÃ NGOẠI (Đông Nam: x 2100..3060, y 1340..2080)
-        ctx.save();
-        ctx.fillStyle = '#dcfce7'; ctx.strokeStyle = '#15803d'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.roundRect(2120, 1360, 920, 700, 48); ctx.fill(); ctx.stroke();
-        ctx.font = '56px sans-serif';
-        ctx.fillText('⛺', 2340, 1580); ctx.fillText('⛺', 2820, 1580); ctx.fillText('⛺', 2580, 1920);
-        ctx.font = '46px sans-serif';
-        ctx.fillText('🔥', 2580, 1730 + Math.sin(t * 9) * 3);
-        ctx.font = '34px sans-serif';
-        ctx.fillText('🌲', 2220, 1480); ctx.fillText('🌲', 2950, 1480); ctx.fillText('🌲', 2220, 1960); ctx.fillText('🌲', 2950, 1960);
-        ctx.font = '800 18px Quicksand, sans-serif'; ctx.fillStyle = '#14532d';
-        ctx.fillText('🏕️ KHU CẮM TRẠI & LỬA TRẠI ĐÊM', 2580, 1410);
-        ctx.restore();
-
-        // 7. ĐẠI LỘ PHỐ CAFE & SÂN KHẤU (Phía Bắc Quảng Trường)
-        ctx.save();
-        ctx.fillStyle = '#ffedd5'; ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.roundRect(1260, 140, 680, 460, 36); ctx.fill(); ctx.stroke();
-        ctx.font = '44px sans-serif';
-        ctx.fillText('🏪', 1380, 310); ctx.fillText('🎪', 1600, 290); ctx.fillText('☕', 1820, 310);
-        ctx.font = '800 17px Quicksand, sans-serif'; ctx.fillStyle = '#9a3412';
-        ctx.fillText('🛍️ ĐẠI LỘ PHỐ CAFE & SÂN KHẤU SỰ KIỆN', 1600, 190);
-        ctx.restore();
-
-        // 8. KHU ẨM THỰC & BÁN THỰC PHẨM CHO MÈO (Phía Nam Quảng Trường)
-        ctx.save();
-        ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.roundRect(1260, 1440, 720, 600, 42); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.roundRect(1370, 1460, 500, 38, 18); ctx.fill();
-        ctx.font = '800 16px Quicksand, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-        ctx.fillText('🍜 KHU ẨM THỰC & CỬA HÀNG THỰC PHẨM MÈO', 1620, 1485);
-        [{ x: 1410, y: 1620, ic: '🧋', lb: 'Quầy Trà Sữa' }, { x: 1620, y: 1600, ic: '🍜', lb: 'Tiệm Mì Ramen' }, { x: 1830, y: 1620, ic: '🍣', lb: 'Thực Phẩm Mèo' }].forEach((st) => {
-            ctx.fillStyle = '#fed7aa'; ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.roundRect(st.x - 68, st.y - 45, 136, 78, 16); ctx.fill(); ctx.stroke();
-            ctx.font = '34px sans-serif'; ctx.fillText(st.ic, st.x, st.y - 2);
-            ctx.font = '800 12px Quicksand, sans-serif'; ctx.fillStyle = '#7c2d12'; ctx.fillText(st.lb, st.x, st.y + 24);
-        });
-        ctx.restore();
-
-        // 9. CÁC BĂNG GHẾ GỖ CÔNG VIÊN (NGƯỜI CHƠI CÓ THỂ BẤM NGỒI NGHỈ!)
-        PARK_BENCHES.forEach((b) => {
-            ctx.save(); ctx.translate(b.x, b.y);
-            ctx.fillStyle = '#78350f'; ctx.fillRect(-34, -8, 68, 14);
-            ctx.fillStyle = '#b45309'; ctx.fillRect(-36, -18, 72, 10);
-            ctx.fillStyle = '#451a03'; ctx.fillRect(-28, 6, 6, 10); ctx.fillRect(22, 6, 6, 10);
-            ctx.restore();
-        });
-
-        // VẼ NHÂN VẬT NGƯỜI CHƠI + HOẠT ẢNH THAM GIA TRÒ CHƠI / NGỒI GHẾ / CÂU CÁ!
-        const drawActor = (a, isMe) => {
-            let aMoving = false;
-            if (!isMe) {
-                const adx = a.tx - a.x, ady = a.ty - a.y, ad = Math.hypot(adx, ady);
-                if (ad > 6) {
-                    const nx2 = a.x + (adx / ad) * 1.8, ny2 = a.y + (ady / ad) * 1.8;
+        // 3. CẬP NHẬT DI CHUYỂN & CHỐNG LAG KHI ĐÔNG NGƯỜI (FRUSTUM CULLING + GIỚI HẠN LOD!)
+        const visibleActors = [];
+        const updateAll = (parkFrameTick % 2 === 0);
+        for (let i = 0; i < parkActors.length; i++) {
+            const a = parkActors[i];
+            const onScr = a.x >= sx - 70 && a.x <= sx + VW + 70 && a.y >= sy - 90 && a.y <= sy + VH + 90;
+            if (onScr || updateAll) {
+                const adx = a.tx - a.x, ady = a.ty - a.y;
+                const ad2 = adx * adx + ady * ady;
+                if (ad2 > 36) {
+                    const ad = Math.sqrt(ad2);
+                    const stepMul = onScr ? 1.8 : 3.2;
+                    const nx2 = a.x + (adx / ad) * stepMul, ny2 = a.y + (ady / ad) * stepMul;
                     if (!isParkWater(nx2, ny2)) {
                         a.x = nx2; a.y = ny2; a.dir = adx >= 0 ? 1 : -1;
-                        a.walkPhase = (a.walkPhase || 0) + 0.14; aMoving = true;
-                    } else { a.tx = 1600 + (Math.random() - 0.5) * 400; a.ty = 1280; }
-                } else if (Math.random() < 0.01) {
-                    a.tx = 220 + Math.random() * (PARK_W - 440);
-                    a.ty = 220 + Math.random() * (PARK_H - 440);
+                        a.walkPhase = (a.walkPhase || 0) + 0.14; a._moving = true;
+                    } else { a.tx = 1600 + (Math.random() - 0.5) * 420; a.ty = 1280; a._moving = false; }
+                } else {
+                    a._moving = false;
+                    if (Math.random() < 0.01) {
+                        a.tx = 220 + Math.random() * (PARK_W - 440);
+                        a.ty = 220 + Math.random() * (PARK_H - 440);
+                    }
                 }
-            } else {
-                aMoving = moved;
             }
+            if (onScr) {
+                const dMe = (a.x - parkMyPos.x) * (a.x - parkMyPos.x) + (a.y - parkMyPos.y) * (a.y - parkMyPos.y);
+                visibleActors.push({ a, dMe });
+            }
+        }
+        const maxDrawActors = VW < 640 ? 10 : 16;
+        const maxFullDetail = VW < 640 ? 6 : 10;
+        if (visibleActors.length > maxDrawActors) {
+            visibleActors.sort((u, v) => u.dMe - v.dMe);
+            visibleActors.length = maxDrawActors;
+        }
 
+        const drawActorFast = (a, isMe, fullDetail) => {
+            const aMoving = isMe ? moved : !!a._moving;
             let drawX = a.x, drawY = a.y, actBadge = '';
             if (isMe && parkActivity) {
-                if (parkActivity === 'carousel') { drawX += Math.cos(t * 2.4) * 34; drawY += Math.sin(t * 2.4) * 18; actBadge = '🎠✨'; }
-                else if (parkActivity === 'slide') { drawX += Math.sin(t * 2.2) * 38; drawY += Math.abs(Math.sin(t * 2.2)) * 24 - 12; actBadge = '🛝💨'; }
+                if (parkActivity === 'carousel') { drawX += Math.cos(t * 2.4) * 44; drawY += Math.sin(t * 2.4) * 16; actBadge = '🎠✨'; }
+                else if (parkActivity === 'slide') {
+                    const p = (t * 0.75) % 1;
+                    drawX = 2318 + p * 92; drawY = 384 + p * p * 52;
+                    actBadge = '🛝💨';
+                }
                 else if (parkActivity === 'stage') { drawY += Math.abs(Math.sin(t * 9)) * -14; actBadge = '🎸🎵'; }
                 else if (parkActivity === 'fish') { actBadge = '🎣🐟'; }
                 else if (parkActivity === 'campfire') { actBadge = '🍢🔥'; }
@@ -5273,81 +5749,80 @@
             const leg = aMoving ? Math.sin((a.walkPhase || 0) * 1.3) * 7 : 0;
             const bob = aMoving ? Math.abs(Math.sin((a.walkPhase || 0) * 1.3)) * -4 : 0;
 
-            ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.22)';
-            ctx.beginPath(); ctx.ellipse(drawX, drawY + 4, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.beginPath(); ctx.ellipse(drawX, drawY + 4, 17, 5.5, 0, 0, Math.PI * 2); ctx.fill();
 
-            // Bé mèo đi sát bên cạnh (cùng tham gia hoạt ảnh trò chơi!)
-            if (a.cat && global.MB_RENDERER) {
-                global.MB_RENDERER.drawCatSprite(ctx, { ...a.cat, state: aMoving ? 'walking' : 'idle', walkPhase: a.walkPhase || 0, dir: a.dir || 1 }, drawX + 36 * (a.dir || 1), drawY + 6, 0.78, false, t);
+            if (fullDetail && a.cat && global.MB_RENDERER) {
+                global.MB_RENDERER.drawCatSprite(ctx, { ...a.cat, state: aMoving ? 'walking' : 'idle', walkPhase: a.walkPhase || 0, dir: a.dir || 1 }, drawX + 35 * (a.dir || 1), drawY + 6, 0.75, false, t);
             }
 
-            // Nhân vật kiểu Play Together với đầy đủ tùy chỉnh Giới tính / Kiểu tóc / Màu tóc / Quần áo!
             const actorAv = isMe ? (gs.parkAvatar || { gender: 'female', hairStyle: 'short', hairColor: '#451a03', outfit: 'casual', outfitColor: '#10b981' })
                 : (a.cafe?.parkAvatar || { gender: 'female', hairStyle: 'short', hairColor: '#1e293b', outfit: 'casual', outfitColor: a.shirt || '#38bdf8' });
             drawParkCharacterBody(ctx, drawX, drawY, actorAv, bob, leg, a.dir || 1);
+
             if (isMe && parkActivity === 'fish') {
-                // Cần câu hướng ra biển!
                 ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
                 ctx.beginPath(); ctx.moveTo(drawX + 12, drawY - 24); ctx.lineTo(drawX + 42, drawY - 48); ctx.stroke();
                 ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.2;
                 ctx.beginPath(); ctx.moveTo(drawX + 42, drawY - 48); ctx.lineTo(drawX + 46, drawY + 24 + Math.sin(t * 4) * 4); ctx.stroke();
             }
             if (actBadge) {
-                ctx.font = '18px sans-serif'; ctx.textAlign = 'center';
-                ctx.fillText(actBadge, drawX, drawY - 76 + Math.sin(t * 5) * 3);
+                ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(actBadge, drawX, drawY - 78 + Math.sin(t * 5) * 3);
             }
             if (isMe) {
-                ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.6;
-                ctx.beginPath(); ctx.arc(drawX, drawY - 22, 30, 0, Math.PI * 2); ctx.stroke();
+                ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.4;
+                ctx.beginPath(); ctx.arc(drawX, drawY - 22, 29, 0, Math.PI * 2); ctx.stroke();
             }
 
-            const tag = (a.guildTag ? `[${a.guildTag}] ` : '') + a.name;
-            ctx.font = '800 12px Quicksand, sans-serif'; ctx.textAlign = 'center';
-            ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(15,23,42,0.92)';
-            ctx.strokeText(tag, drawX, drawY - 68 + bob);
+            // Bảng tên nền tối (KHÔNG gọi strokeText/measureText mỗi frame -> siêu nhẹ 60FPS!)
+            const tag = a.tag || ((a.guildTag ? `[${a.guildTag}] ` : '') + a.name);
+            const tw = a._tagW || Math.min(180, tag.length * 7.2 + 16);
+            ctx.fillStyle = isMe ? 'rgba(15,23,42,0.82)' : 'rgba(15,23,42,0.68)';
+            ctx.beginPath(); ctx.roundRect(drawX - tw / 2, drawY - 79 + bob, tw, 16, 8); ctx.fill();
+            ctx.font = '800 11px Quicksand, sans-serif'; ctx.textAlign = 'center';
             ctx.fillStyle = isMe ? '#fef08a' : '#ffffff';
-            ctx.fillText(tag, drawX, drawY - 68 + bob);
+            ctx.fillText(tag, drawX, drawY - 67 + bob);
 
-            const bText = isMe ? (parkMyBubble.until > now ? parkMyBubble.text : '') : (a.bubbleUntil > now ? a.bubble : '');
-            if (bText) {
-                ctx.font = '700 11.5px Quicksand, sans-serif';
-                const bw = Math.min(260, ctx.measureText(bText).width + 20);
-                ctx.fillStyle = 'rgba(255,255,255,0.96)';
-                ctx.beginPath(); ctx.roundRect(drawX - bw / 2, drawY - 98 + bob, bw, 24, 10); ctx.fill();
-                ctx.fillStyle = '#0f172a';
-                ctx.fillText(bText.slice(0, 42), drawX, drawY - 82 + bob);
+            if (fullDetail) {
+                const bText = isMe ? (parkMyBubble.until > now ? parkMyBubble.text : '') : (a.bubbleUntil > now ? a.bubble : '');
+                if (bText) {
+                    const bw = Math.min(250, bText.length * 6.4 + 20);
+                    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+                    ctx.beginPath(); ctx.roundRect(drawX - bw / 2, drawY - 105 + bob, bw, 22, 10); ctx.fill();
+                    ctx.font = '700 11px Quicksand, sans-serif'; ctx.fillStyle = '#0f172a';
+                    ctx.fillText(bText.slice(0, 40), drawX, drawY - 90 + bob);
+                }
             }
-            ctx.restore();
         };
 
-        parkActors.forEach((a) => drawActor(a, false));
+        for (let i = 0; i < visibleActors.length; i++) {
+            drawActorFast(visibleActors[i].a, false, i < maxFullDetail);
+        }
         const myName = (gs.ownerName && gs.ownerName.trim()) ? gs.ownerName.trim() : (gs.cafeName || 'Bạn');
-        drawActor({ x: parkMyPos.x, y: parkMyPos.y, walkPhase: parkMyPos.walkPhase, dir: parkMyPos.dir, name: `${myName} (Bạn)`, guildTag: gs.guildTag || '', cat: myCat }, true);
+        const myTag = (gs.guildTag ? `[${gs.guildTag}] ` : '') + `${myName} (Bạn)`;
+        drawActorFast({ x: parkMyPos.x, y: parkMyPos.y, walkPhase: parkMyPos.walkPhase, dir: parkMyPos.dir, name: myName, tag: myTag, _tagW: Math.min(200, myTag.length * 7.2 + 18), cat: myCat }, true, true);
         ctx.restore();
 
-        // MINIMAP BẢN ĐỒ NHỎ 6 KHU VỰC (Chỉ hiện trên màn hình rộng >= 560px để điện thoại thoáng rộng!)
+        // MINIMAP BẢN ĐỒ NHỎ 6 KHU VỰC (Chỉ hiện trên màn hình rộng >= 560px)
         if (VW >= 560) {
-        const mmW = 160, mmH = 110, mmX = VW - mmW - 14, mmY = 104;
-        ctx.save();
-        ctx.fillStyle = 'rgba(6, 26, 16, 0.84)';
-        ctx.strokeStyle = 'rgba(134, 239, 172, 0.6)'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.roundRect(mmX, mmY, mmW, mmH, 12); ctx.fill(); ctx.stroke();
-        // 6 khu trên minimap
-        ctx.fillStyle = 'rgba(244, 114, 182, 0.55)'; ctx.fillRect(mmX + 7, mmY + 9, 48, 36); // Koi
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.55)'; ctx.fillRect(mmX + 108, mmY + 9, 44, 37); // Playground
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.65)'; ctx.fillRect(mmX + 6, mmY + 70, 58, 35); // Beach
-        ctx.fillStyle = 'rgba(34, 197, 94, 0.55)'; ctx.fillRect(mmX + 106, mmY + 68, 46, 35); // Camp
-        // Khung camera hiện tại
-        ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1;
-        ctx.strokeRect(mmX + (parkCam.x / PARK_W) * mmW, mmY + (parkCam.y / PARK_H) * mmH, (VW / PARK_W) * mmW, (VH / PARK_H) * mmH);
-        parkActors.forEach((a) => {
+            const mmW = 160, mmH = 110, mmX = VW - mmW - 14, mmY = 104;
+            ctx.fillStyle = 'rgba(6, 26, 16, 0.84)';
+            ctx.strokeStyle = 'rgba(134, 239, 172, 0.6)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(mmX, mmY, mmW, mmH, 12); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.55)'; ctx.fillRect(mmX + 7, mmY + 9, 48, 36);
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.55)'; ctx.fillRect(mmX + 108, mmY + 9, 44, 37);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.65)'; ctx.fillRect(mmX + 6, mmY + 70, 58, 35);
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.55)'; ctx.fillRect(mmX + 106, mmY + 68, 46, 35);
+            ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1;
+            ctx.strokeRect(mmX + (sx / PARK_W) * mmW, mmY + (sy / PARK_H) * mmH, (VW / PARK_W) * mmW, (VH / PARK_H) * mmH);
             ctx.fillStyle = '#fb923c';
-            ctx.beginPath(); ctx.arc(mmX + (a.x / PARK_W) * mmW, mmY + (a.y / PARK_H) * mmH, 2.5, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath(); ctx.arc(mmX + (parkMyPos.x / PARK_W) * mmW, mmY + (parkMyPos.y / PARK_H) * mmH, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+            for (let i = 0; i < parkActors.length; i++) {
+                const a = parkActors[i];
+                ctx.fillRect(mmX + (a.x / PARK_W) * mmW - 1.5, mmY + (a.y / PARK_H) * mmH - 1.5, 3, 3);
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(mmX + (parkMyPos.x / PARK_W) * mmW, mmY + (parkMyPos.y / PARK_H) * mmH, 4, 0, Math.PI * 2); ctx.fill();
         }
 
         parkAnimId = requestAnimationFrame(loopPark);
@@ -5741,7 +6216,7 @@
         g.showToast(`🚩 Đã gửi báo cáo quán "${cafeName}" tới Admin & Kiểm Duyệt Viên!`);
     }
 
-    function checkChatSafety(text, isSticker = false) {
+    function checkChatSafety(text, isSticker = false, hasImage = false) {
         const g = G();
         const muteMsg = g.getMuteStatusText ? g.getMuteStatusText() : '';
         if (muteMsg) { g.showToast(`🔇 Bạn đang bị cấm chat: ${muteMsg}`); return false; }
@@ -5750,10 +6225,17 @@
             g.showToast('⏱️ Chờ 1 giây trước khi gửi tin tiếp theo!');
             return false;
         }
+        if (hasImage) {
+            const cfg = g.loadServerConfig ? g.loadServerConfig() : {};
+            if (cfg.allowChatImages === false && !g.isAdmin?.()) {
+                g.showToast('🚫 Admin đang tạm tắt tính năng gửi ảnh trong phòng chat!');
+                return false;
+            }
+        }
         const s = String(text || '').trim();
-        if (!s) return false;
+        if (!s && !hasImage) return false;
         if (s.length > 120) { g.showToast('⚠️ Tin nhắn tối đa 120 ký tự!'); return false; }
-        if (!isSticker && global.MB_SECURITY) {
+        if (s && !isSticker && global.MB_SECURITY) {
             const chk = global.MB_SECURITY.validateUserText(s, 'Tin nhắn');
             if (!chk.ok) { g.showToast(chk.error); return false; }
         }
@@ -5761,15 +6243,25 @@
         return true;
     }
 
-    function sendPmToTarget(targetId, targetName, text, isSticker = false) {
+    async function prepareChatImage(file) {
+        if (!file) return '';
+        let dataUrl = await compressImageFile(file, 440, 0.72);
+        if (dataUrl && dataUrl.length > 160000) {
+            dataUrl = await compressImageFile(file, 320, 0.60);
+        }
+        return dataUrl || '';
+    }
+
+    function sendPmToTarget(targetId, targetName, text, isSticker = false, imageDataUrl = '') {
         const g = G(), gs = g.getState();
         if (!isFriendWith(targetId)) { g.showToast('🔒 Chỉ bạn bè mới có thể nhắn tin riêng cho nhau!'); return; }
-        if (!checkChatSafety(text, isSticker)) return;
+        if (!checkChatSafety(text, isSticker, !!imageDataUrl)) return;
         const myName = (gs.ownerName && gs.ownerName.trim()) ? gs.ownerName.trim() : (gs.cafeName || 'Bạn');
         const msg = {
             id: 'm_' + Date.now(), senderId: g.getMyId(), sender: myName,
             username: gs.username || '', avatar: gs.avatar || '🐱',
-            titleBadge: getPlayerTitleBadge(gs), text: String(text || '').slice(0, 120), isSticker: !!isSticker, ts: Date.now()
+            titleBadge: getPlayerTitleBadge(gs), text: String(text || '').slice(0, 120),
+            image: imageDataUrl || '', isSticker: !!isSticker, ts: Date.now()
         };
         const pairKey = [g.getMyId(), targetId].sort().join('__');
         localPmMsgs = loadSharedMap(SHARED_PM_CHAT_KEY, localPmMsgs);
@@ -5904,17 +6396,25 @@
     function renderMessageListToBox(list, box) {
         const g = G();
         if (!box) return;
+        const prevScrollTop = box.scrollTop;
+        const prevScrollHeight = box.scrollHeight;
+        const wasNearBottom = prevScrollHeight === 0 || (prevScrollHeight - prevScrollTop - box.clientHeight) < 64;
         const rep = loadReportsMap();
         const visible = (list || []).filter((m) => !(rep.msgs[m.id] && rep.msgs[m.id].hidden));
         if (!visible.length) {
-            box.innerHTML = `<div class="text-center text-[11px] text-amber-200/50 py-6">Chưa có tin nhắn nào. Chat an toàn: chỉ chữ & Sticker mèo (chặn 100% link & ảnh lạ)! 🐱</div>`;
+            box.innerHTML = `<div class="text-center text-[11px] text-amber-200/50 py-6">Chưa có tin nhắn nào. Hãy nhắn tin, gửi 😺 Sticker hoặc bấm 📷 gửi hình ảnh nhé! 🐱</div>`;
             return;
         }
+        const lastMsg = visible[visible.length - 1];
+        const lastIsMine = lastMsg && lastMsg.senderId === g.getMyId();
         box.innerHTML = visible.map((m) => {
             const mine = m.senderId === g.getMyId();
             const senderLabel = m.sender || m.senderName || 'Chủ Quán';
             const userTag = m.username ? `<span class="text-[9px] text-amber-200/60 ml-1">@${g.escapeHtml(m.username)}</span>` : '';
             const txtHtml = m.text ? `<div class="text-xs text-amber-50 mt-0.5 break-words">${m.isSticker ? `<span class="text-2xl inline-block my-0.5">${g.escapeHtml(m.text)}</span>` : g.escapeHtml(m.text)}</div>` : '';
+            const imgHtml = (typeof m.image === 'string' && (m.image.startsWith('data:image') || m.image.startsWith('https://')))
+                ? `<img src="${m.image}" alt="Ảnh chat" data-chat-img="1" class="mt-1.5 max-h-40 max-w-full rounded-xl border border-white/20 cursor-pointer hover:opacity-90 object-contain" />`
+                : '';
             return `<div class="p-2 rounded-xl ${mine ? 'bg-amber-500/20 border border-amber-300/25 ml-4' : 'bg-white/5 border border-white/10 mr-4'}">
                 <div class="flex items-center justify-between gap-1 text-[10px]">
                     <div class="flex items-center gap-1.5 min-w-0">
@@ -5923,14 +6423,20 @@
                     </div>
                     <div class="flex items-center gap-1">
                         <span class="text-[9px] text-amber-200/45 whitespace-nowrap">${new Date(m.ts || Date.now()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
-                        ${!mine && m.id ? `<button type="button" data-rep-msg="${m.id}" data-rep-txt="${g.escapeHtml((m.text || '').slice(0, 60))}" data-rep-snd="${g.escapeHtml(senderLabel)}" title="Báo cáo tin nhắn vi phạm (3 báo cáo tự ẩn)" class="opacity-65 hover:opacity-100 text-[10px]">🚩</button>` : ''}
+                        ${!mine && m.id ? `<button type="button" data-rep-msg="${m.id}" data-rep-txt="${g.escapeHtml((m.text || (m.image ? '[Hình ảnh]' : '')).slice(0, 60))}" data-rep-snd="${g.escapeHtml(senderLabel)}" title="Báo cáo tin nhắn vi phạm (3 báo cáo tự ẩn)" class="opacity-65 hover:opacity-100 text-[10px]">🚩</button>` : ''}
                     </div>
                 </div>
                 ${txtHtml}
+                ${imgHtml}
             </div>`;
         }).join('');
+        box.querySelectorAll('[data-chat-img]').forEach((im) => im.addEventListener('click', () => openImageLightbox(im.src)));
         box.querySelectorAll('[data-rep-msg]').forEach((b) => b.addEventListener('click', () => reportChatMessage(b.dataset.repMsg, b.dataset.repTxt, b.dataset.repSnd)));
-        box.scrollTop = box.scrollHeight;
+        if (wasNearBottom || lastIsMine) {
+            box.scrollTop = box.scrollHeight;
+        } else {
+            box.scrollTop = prevScrollTop;
+        }
     }
 
     function renderMessageList(list) {
@@ -5951,9 +6457,9 @@
         renderMessageList(list);
     }
 
-    function sendActiveChannelMessage(text, isSticker = false) {
+    function sendActiveChannelMessage(text, isSticker = false, imageDataUrl = '') {
         const g = G(), gs = g.getState();
-        if (!checkChatSafety(text, isSticker)) return;
+        if (!checkChatSafety(text, isSticker, !!imageDataUrl)) return;
         const myName = (gs.ownerName && gs.ownerName.trim()) ? gs.ownerName.trim() : (gs.cafeName || 'Bạn');
         const msg = {
             id: 'm_' + Date.now(),
@@ -5963,12 +6469,13 @@
             avatar: gs.avatar || '🐱',
             titleBadge: getPlayerTitleBadge(gs),
             text: String(text || '').slice(0, 120),
+            image: imageDataUrl || '',
             isSticker: !!isSticker,
             ts: Date.now()
         };
 
         if (activeChatTab === 'global') {
-            g.sendGlobalChatMessage(msg.text, msg.isSticker, msg.titleBadge);
+            g.sendGlobalChatMessage(msg.text, msg.isSticker, msg.titleBadge, msg.image);
         } else if (activeChatTab === 'group') {
             localGroupMsgs = loadSharedMap(SHARED_GROUP_CHAT_KEY, localGroupMsgs);
             if (!localGroupMsgs[activeGroupCode]) localGroupMsgs[activeGroupCode] = [];
@@ -5979,7 +6486,7 @@
             renderGroupMessages();
         } else if (activeChatTab === 'pm') {
             if (!activePmTarget) { g.showToast('Hãy bấm vào 1 người bạn trong danh sách để mở bong bóng chat riêng!'); return; }
-            sendPmToTarget(activePmTarget.id, activePmTarget.name, msg.text, msg.isSticker);
+            sendPmToTarget(activePmTarget.id, activePmTarget.name, msg.text, msg.isSticker, msg.image);
         }
     }
 
@@ -6666,6 +7173,104 @@
             inp.value = '';
             sendPmToTarget(head.id, head.name, txt, false);
         });
+        // Gửi hình ảnh trong khung chat chính (Server / Nhóm / Riêng)
+        document.getElementById('chatImgFileInp')?.addEventListener('change', async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            const dataUrl = await prepareChatImage(f);
+            if (!dataUrl) { G().showToast('⚠️ Không đọc được file ảnh!'); return; }
+            sendActiveChannelMessage('', false, dataUrl);
+        });
+        // Gửi hình ảnh trong cửa sổ bong bóng chat riêng (Messenger PM)
+        document.getElementById('headImgFileInp')?.addEventListener('change', async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            const head = chatHeads.find((h) => h.id === activeHeadId);
+            if (!f || !head) return;
+            const dataUrl = await prepareChatImage(f);
+            if (!dataUrl) { G().showToast('⚠️ Không đọc được file ảnh!'); return; }
+            sendPmToTarget(head.id, head.name, '', false, dataUrl);
+        });
+        // Tìm người chơi chưa kết bạn theo @username ngay trong khung chat!
+        async function runChatUserSearch() {
+            const g = G(), gs = g.getState();
+            const inp = document.getElementById('chatUserSearchInput');
+            const box = document.getElementById('chatUserSearchResults');
+            if (!inp || !box) return;
+            const cleanQ = (inp.value || '').trim().replace(/^@/, '').toLowerCase();
+            if (!cleanQ) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.classList.remove('hidden');
+            box.innerHTML = `<div class="text-[10px] text-sky-200 text-center py-1">🔎 Đang tìm @${g.escapeHtml(cleanQ)}...</div>`;
+            let allOthers = (g.getPublicCafes() || []).filter((c) => c.id !== g.getMyId() && (c.username || '').toLowerCase() !== 'admin2k' && !c.isAdmin);
+            let hits = allOthers.filter((c) => {
+                const un = (c.username || '').toLowerCase();
+                return un === cleanQ || (cleanQ.length >= 2 && un.includes(cleanQ));
+            });
+            if (!hits.length && cleanQ.length >= 2 && cleanQ !== 'admin2k' && g.fetchAccountFromCloud) {
+                const cloudAcc = await g.fetchAccountFromCloud(cleanQ);
+                if (cloudAcc && !cloudAcc.isAdmin && cloudAcc.username !== 'admin2k' && cloudAcc.userId !== g.getMyId()) {
+                    hits = [{
+                        id: cloudAcc.userId || ('acc_' + cloudAcc.username),
+                        username: cloudAcc.username,
+                        ownerName: cloudAcc.ownerName || cloudAcc.username,
+                        cafeName: cloudAcc.cafeName || 'Quán Mèo',
+                        avatar: cloudAcc.avatar || '🐱',
+                        level: cloudAcc.level || 1
+                    }];
+                }
+            }
+            const friends = gs.friends || [];
+            const header = `<div class="flex items-center justify-between text-[9px] text-sky-200/80 pb-0.5 border-b border-white/10">
+                <span>Kết quả tìm "@${g.escapeHtml(cleanQ)}" (${hits.length})</span>
+                <button type="button" id="closeChatSearchResBtn" class="text-rose-300 font-bold px-1">✕</button>
+            </div>`;
+            if (!hits.length) {
+                box.innerHTML = header + `<div class="text-[10px] text-amber-200/75 py-1 text-center">Không tìm thấy chủ quán nào có user <b>@${g.escapeHtml(cleanQ)}</b>!</div>`;
+            } else {
+                box.innerHTML = header + hits.slice(0, 6).map((c) => {
+                    const nm = (c.ownerName && c.ownerName.trim()) ? c.ownerName.trim() : (c.cafeName || c.username);
+                    const isFr = friends.includes(c.id) || (g.isAdmin && g.isAdmin());
+                    return `<div class="p-1.5 rounded-lg bg-white/5 flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            ${renderAvatarHtml(c.avatar || '🐱', 'w-6 h-6 text-xs')}
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-extrabold text-amber-100 truncate">${g.escapeHtml(nm)}</div>
+                                <div class="text-[9px] text-sky-300 truncate">@${g.escapeHtml(c.username || 'user')} • ${isFr ? '✅ Đã kết bạn' : '👤 Chưa kết bạn'}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            ${isFr
+                                ? `<button type="button" data-cs-pm="${c.id}" data-cs-nm="${g.escapeHtml(nm)}" data-cs-av="${g.escapeHtml(c.avatar || '🐱')}" data-cs-un="${g.escapeHtml(c.username || '')}" class="btn-press px-2 py-0.5 rounded bg-sky-500/35 text-sky-100 font-bold text-[9px]">💬 Nhắn</button>`
+                                : `<button type="button" data-cs-add="${c.id}" data-cs-nm="${g.escapeHtml(nm)}" data-cs-un="${g.escapeHtml(c.username || '')}" class="btn-press px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold text-[9px]">🤝 Kết Bạn</button>`
+                            }
+                            <button type="button" data-cs-vis="${c.id}" class="btn-press px-1.5 py-0.5 rounded bg-white/10 text-amber-200 font-bold text-[9px]" title="Ghé thăm quán">🚪</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+            document.getElementById('closeChatSearchResBtn')?.addEventListener('click', () => { box.classList.add('hidden'); inp.value = ''; });
+            box.querySelectorAll('[data-cs-add]').forEach((b) => b.addEventListener('click', () => {
+                addFriend(b.dataset.csAdd, b.dataset.csNm);
+                if (b.dataset.csUn && g.syncFriendNotifyToCloud) g.syncFriendNotifyToCloud(b.dataset.csUn, g.getMyId());
+                runChatUserSearch();
+                renderChatChannelUI();
+            }));
+            box.querySelectorAll('[data-cs-pm]').forEach((b) => b.addEventListener('click', () => {
+                openChatHead(b.dataset.csPm, b.dataset.csNm, b.dataset.csAv, b.dataset.csUn);
+                box.classList.add('hidden');
+            }));
+            box.querySelectorAll('[data-cs-vis]').forEach((b) => b.addEventListener('click', () => {
+                g.visitCafeById(b.dataset.csVis);
+            }));
+        }
+        document.getElementById('chatUserSearchBtn')?.addEventListener('click', runChatUserSearch);
+        document.getElementById('chatUserSearchInput')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); runChatUserSearch(); }
+        });
+        document.getElementById('chatUserSearchInput')?.addEventListener('input', (e) => {
+            if (!e.target.value.trim()) document.getElementById('chatUserSearchResults')?.classList.add('hidden');
+        });
         document.getElementById('closeCommBtn')?.addEventListener('click', closeCommunityModal);
     }
 
@@ -6676,6 +7281,7 @@
         compressImageFile,
         openCatParkModal,
         closeCatParkModal,
+        isParkOpen: () => parkRunning,
         openCommunityModal,
         closeCommunityModal,
         openPrivateChatWith,
@@ -7493,7 +8099,7 @@
     const MAX_FIRESTORE_CAFES = 60; // Phân trang/giới hạn cho quy mô 10.000+ người chơi
 
     let myUserId = 'local_' + Math.random().toString(36).slice(2, 10);
-    let fbDb = null, fbMod = null, fbReady = false;
+    let fbApp = null, fbDb = null, fbMod = null, fbReady = false;
     let isVisiting = false;
     let visitedCafe = null;
     let publicCafes = [];
@@ -8018,7 +8624,8 @@
             marqueeText: '',
             coinRateMult: 1.0,
             globalMute: false,
-            poster: { id: '', active: false, title: '📢 Sự Kiện Toàn Server Meow Brew!', caption: '', imageUrl: '', mediaId: '', mediaType: 'image', publishAt: 0, expireAt: 0 },
+            allowChatImages: true,
+            poster: { id: '', active: false, title: '📢 Sự Kiện Toàn Server Meow Brew!', caption: '', imageUrl: '', videoUrl: '', mediaId: '', cloudBlobId: '', mediaType: 'image', publishAt: 0, expireAt: 0 },
             posters: [],
             rewardedAdsEnabled: false,
             adVideos: [
@@ -8587,13 +9194,150 @@
             if (Array.isArray(safeCfg.posters)) {
                 safeCfg.posters = safeCfg.posters.slice(0, 10).map((ps) => ({
                     ...ps,
-                    imageUrl: (ps.imageUrl && ps.imageUrl.length > 350000) ? '' : (ps.imageUrl || '')
+                    imageUrl: (ps.imageUrl && ps.imageUrl.length > 350000) ? '' : (ps.imageUrl || ''),
+                    videoUrl: ps.videoUrl || '',
+                    cloudBlobId: ps.cloudBlobId || ''
+                }));
+            }
+            if (Array.isArray(safeCfg.adVideos)) {
+                safeCfg.adVideos = safeCfg.adVideos.slice(0, 12).map((v) => ({
+                    ...v,
+                    videoUrl: v.videoUrl || '',
+                    cloudBlobId: v.cloudBlobId || ''
                 }));
             }
             safeCfg.updatedAt = Date.now();
             await setDoc(doc(fbDb, 'serverConfig', 'global'), safeCfg, { merge: true });
             fbCloudStatus = 'online';
         } catch (err) { setCloudError(err); }
+    }
+
+    // ------------------------------------------
+    // CLOUD MEDIA HELPERS (HỖ TRỢ ĐỒNG BỘ ẢNH/VIDEO POSTER & QUẢNG CÁO XUYÊN THIẾT BỊ + YOUTUBE/MP4)
+    // ------------------------------------------
+    let fbStorageMod = null;
+    let fbStorageInst = null;
+    const cloudBlobUrlCache = {};
+
+    function getEmbedVideoUrl(url) {
+        if (!url || typeof url !== 'string') return '';
+        const u = url.trim();
+        const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+        if (yt) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&playsinline=1&rel=0`;
+        const gd = u.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
+        if (gd) return `https://drive.google.com/file/d/${gd[1]}/preview`;
+        return '';
+    }
+
+    function isLikelyVideoUrl(url) {
+        if (!url || typeof url !== 'string') return false;
+        const u = url.trim();
+        return /\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(u) || !!getEmbedVideoUrl(u) || u.startsWith('data:video') || u.startsWith('blob:');
+    }
+
+    async function compressPosterImageAdaptive(file) {
+        if (!file || !global.MB_SOCIAL?.compressImageFile) return '';
+        let out = await global.MB_SOCIAL.compressImageFile(file, 820, 0.72);
+        if (out && out.length > 220000) out = await global.MB_SOCIAL.compressImageFile(file, 620, 0.62);
+        if (out && out.length > 220000) out = await global.MB_SOCIAL.compressImageFile(file, 480, 0.55);
+        return out || '';
+    }
+
+    function readFileAsDataUrl(file) {
+        return new Promise((resolve) => {
+            const r = new FileReader();
+            r.onload = () => resolve(typeof r.result === 'string' ? r.result : '');
+            r.onerror = () => resolve('');
+            r.readAsDataURL(file);
+        });
+    }
+
+    async function uploadVideoToCloud(mediaId, file) {
+        const res = { cloudUrl: '', cloudBlobId: '', synced: false, tooLarge: false };
+        if (!file) return res;
+        // 1. Lưu vào IndexedDB cục bộ ngay để Admin xem thử tức thì
+        try { await global.MB_MEDIA_DB?.put(mediaId, file); } catch (_) {}
+        // 2. Thử upload lên Firebase Storage (lấy link HTTPS phát toàn server cho video mọi kích thước!)
+        if (fbReady && fbApp) {
+            try {
+                if (!fbStorageMod) fbStorageMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js');
+                if (!fbStorageInst) fbStorageInst = fbStorageMod.getStorage(fbApp);
+                const safeName = (file.name || 'video.mp4').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 40);
+                const stRef = fbStorageMod.ref(fbStorageInst, `media/${mediaId}_${safeName}`);
+                await fbStorageMod.uploadBytes(stRef, file, { contentType: file.type || 'video/mp4' });
+                const dlUrl = await fbStorageMod.getDownloadURL(stRef);
+                if (dlUrl) {
+                    res.cloudUrl = dlUrl;
+                    res.synced = true;
+                    return res;
+                }
+            } catch (_) {
+                // Nếu Firebase Storage chưa kích hoạt trên Console, tự chuyển qua Firestore mediaBlobs
+            }
+        }
+        // 3. Fallback Firestore mediaBlobs/{mediaId} cho video nhẹ (<= 700KB) để đồng bộ xuyên mọi máy!
+        if (fbReady && fbDb && fbMod && file.size <= 720000) {
+            try {
+                const dataUrl = await readFileAsDataUrl(file);
+                if (dataUrl && dataUrl.length <= 960000) {
+                    const { doc, setDoc } = fbMod;
+                    await setDoc(doc(fbDb, 'mediaBlobs', mediaId), {
+                        dataUrl,
+                        mime: file.type || 'video/mp4',
+                        name: file.name || 'video.mp4',
+                        updatedAt: Date.now()
+                    });
+                    res.cloudBlobId = mediaId;
+                    res.synced = true;
+                    return res;
+                }
+            } catch (err) { setCloudError(err); }
+        }
+        if (file.size > 720000) res.tooLarge = true;
+        return res;
+    }
+
+    async function fetchMediaBlobUrl(mediaId) {
+        if (!mediaId) return '';
+        if (cloudBlobUrlCache[mediaId]) return cloudBlobUrlCache[mediaId];
+        // Thử bộ nhớ cục bộ trước
+        if (global.MB_MEDIA_DB) {
+            try {
+                const localUrl = await global.MB_MEDIA_DB.getObjectUrl(mediaId);
+                if (localUrl) { cloudBlobUrlCache[mediaId] = localUrl; return localUrl; }
+            } catch (_) {}
+        }
+        // Không có cục bộ -> Tải từ Firestore mediaBlobs/{mediaId} (hoạt động xuyên mọi máy!)
+        if (fbReady && fbDb && fbMod) {
+            try {
+                const { doc, getDoc } = fbMod;
+                const snap = await getDoc(doc(fbDb, 'mediaBlobs', mediaId));
+                if (snap.exists()) {
+                    const dataUrl = snap.data()?.dataUrl || '';
+                    if (dataUrl) {
+                        const resp = await fetch(dataUrl);
+                        const blob = await resp.blob();
+                        try { await global.MB_MEDIA_DB?.put(mediaId, blob); } catch (_) {}
+                        const objUrl = URL.createObjectURL(blob);
+                        cloudBlobUrlCache[mediaId] = objUrl;
+                        return objUrl;
+                    }
+                }
+            } catch (_) {}
+        }
+        return '';
+    }
+
+    async function resolveMediaSource(item, preferVideo = false) {
+        if (!item) return '';
+        const primary = preferVideo ? (item.videoUrl || item.imageUrl || '') : (item.imageUrl || item.videoUrl || '');
+        if (primary) return primary;
+        const blobKey = item.cloudBlobId || item.mediaId || '';
+        if (blobKey) {
+            const url = await fetchMediaBlobUrl(blobKey);
+            if (url) return url;
+        }
+        return '';
     }
 
     async function syncGiftInboxKeyToCloud(key, itemsArr) {
@@ -8879,6 +9623,7 @@
                 import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
             ]);
             const app = appMod.initializeApp(cfg);
+            fbApp = app;
             const auth = authMod.getAuth(app);
             fbDb = fsMod.getFirestore(app);
             fbMod = fsMod;
@@ -8949,8 +9694,14 @@
                 };
                 saveServerConfig(merged, true);
                 updateHUD();
-                if (!isAdmin() && merged.poster?.active && merged.poster?.id && merged.poster.id !== prevCfg.poster?.id) {
-                    checkAndShowServerPoster(false);
+                if (!isAdmin()) {
+                    const nowTs = Date.now();
+                    const activeScheduled = (merged.posters || []).find((x) => x && x.active && (!x.publishAt || x.publishAt <= nowTs) && (!x.expireAt || x.expireAt > nowTs));
+                    const activeMain = (merged.poster && merged.poster.active && (!merged.poster.publishAt || merged.poster.publishAt <= nowTs) && (!merged.poster.expireAt || merged.poster.expireAt > nowTs)) ? merged.poster : null;
+                    const activeP = activeScheduled || activeMain;
+                    if (activeP && (!shownPosterIdsThisSession.has(activeP.id) || (prevCfg.poster?.id && activeP.id !== prevCfg.poster.id))) {
+                        checkAndShowServerPoster(false);
+                    }
                 }
             }, (err) => setCloudError(err));
 
@@ -9517,6 +10268,12 @@
         const time = now * 0.001;
 
         updateSimulation(dt, time);
+
+        // Tạm dừng vẽ nền Quán Cafe khi đang mở Công Viên Mèo full màn hình -> tăng gấp đôi FPS, hết lag!
+        if (global.MB_SOCIAL?.isParkOpen?.()) {
+            requestAnimationFrame(renderFrame);
+            return;
+        }
 
         if (ctx && R()) {
             const viewSt = isVisiting && visitedCafe ? visitedCafe : gameState;
@@ -10703,18 +11460,19 @@
             const cached = loadLocalGlobalChat();
             if (cached.length) globalChatMsgs = cached;
         }
-        const list = globalChatMsgs.length ? globalChatMsgs : [{ id: 'w0', sender: 'Hệ Thống 🐾', avatar: '🐾', text: 'Chào mừng đến Phòng Chat Toàn Server! Chat an toàn: chỉ chữ & Sticker mèo (chặn 100% ảnh lạ & đường link)!', ts: Date.now() }];
+        const list = globalChatMsgs.length ? globalChatMsgs : [{ id: 'w0', sender: 'Hệ Thống 🐾', avatar: '🐾', text: 'Chào mừng đến Phòng Chat Toàn Server! Bạn có thể nhắn tin, gửi 😺 Sticker, gửi 📷 hình ảnh & tìm @username kết bạn ngay tại đây!', ts: Date.now() }];
         if (global.MB_SOCIAL?.renderMessageList) {
             global.MB_SOCIAL.renderMessageList(list);
         }
     }
 
-    async function sendGlobalChatMessage(text, isSticker = false, titleBadge = '') {
+    async function sendGlobalChatMessage(text, isSticker = false, titleBadge = '', imageDataUrl = '') {
         const myName = (gameState.ownerName && gameState.ownerName.trim()) ? gameState.ownerName.trim() : (gameState.cafeName || 'Bạn');
         const msg = {
             id: 'lc_' + Date.now(), senderId: myUserId, sender: myName,
             username: gameState.username || '', avatar: gameState.avatar || '🐱',
-            titleBadge, text: String(text || '').slice(0, 120), isSticker: !!isSticker, ts: Date.now()
+            titleBadge, text: String(text || '').slice(0, 120),
+            image: imageDataUrl || '', isSticker: !!isSticker, ts: Date.now()
         };
         // Hiển thị NGAY LẬP TỨC (0ms optimistic echo) thay vì đợi mạng phản hồi!
         if (!fbReady) globalChatMsgs = loadLocalGlobalChat();
@@ -11218,6 +11976,7 @@
                 modal.classList.replace('flex', 'hidden');
                 updateHUD(); updateStatusCard(); updateProgressiveHUD();
                 showToast(`🎉 Tạo nick @${username} thành công & đã đồng bộ Cloud! Chào mừng khai trương ${cafeName}!`);
+                shownPosterIdsThisSession.clear();
                 setTimeout(() => checkAndShowServerPoster(false), 600);
             });
 
@@ -11280,6 +12039,7 @@
                 updateHUD(); updateStatusCard(); updateProgressiveHUD(); renderGlobalChatMessages();
                 const gifts = getMyPendingCatGifts().length;
                 showToast(`🔑 Chào mừng ${gameState.ownerName || '@' + username} trở lại ${gameState.cafeName}!${gifts ? ` Bạn có ${gifts} 🎁 mèo quà tặng!` : ''}`);
+                shownPosterIdsThisSession.clear();
                 if (!isAdmin()) setTimeout(() => checkAndShowServerPoster(false), 500);
             });
         }
@@ -11623,11 +12383,16 @@
         }
     }
 
-    // Poster Quảng Cáo Toàn Server (Tự đóng sau 10s hoặc đóng thủ công)
+    // Poster Quảng Cáo Toàn Server (Hiện lại MỖI KHI người chơi out ra vào lại nếu Admin đang bật! Tự đóng sau 10s hoặc đóng thủ công)
     let posterTimerId = null;
+    const shownPosterIdsThisSession = new Set();
     function closeServerPoster() {
         clearInterval(posterTimerId);
         posterTimerId = null;
+        const vid = document.getElementById('posterVideoEl');
+        if (vid) { try { vid.pause(); } catch (_) {} vid.removeAttribute('src'); vid.load?.(); }
+        const ifr = document.getElementById('posterIframeEl');
+        if (ifr) { ifr.src = ''; }
         document.getElementById('posterModal')?.classList.replace('flex', 'hidden');
     }
     async function checkAndShowServerPoster(forceShow = false, specificPoster = null) {
@@ -11639,32 +12404,61 @@
             const scheduled = (cfg.posters || []).find((x) => x && x.active && (!x.publishAt || x.publishAt <= now) && (!x.expireAt || x.expireAt > now));
             p = scheduled || (cfg.poster && cfg.poster.active && (!cfg.poster.publishAt || cfg.poster.publishAt <= now) && (!cfg.poster.expireAt || cfg.poster.expireAt > now) ? cfg.poster : null);
         }
-        if (!p || (!p.imageUrl && !p.mediaId)) return;
-        if (!forceShow && gameState.lastSeenPosterId === p.id) return;
-        if (!forceShow) { gameState.lastSeenPosterId = p.id; saveLocal(); }
+        if (!p || (!p.imageUrl && !p.videoUrl && !p.mediaId && !p.cloudBlobId)) return;
+        // CHỈ nhớ trong phiên tải trang hiện tại (RAM) -> cứ out ra vào lại là hiện lại ngay nếu Admin còn bật!
+        if (!forceShow && shownPosterIdsThisSession.has(p.id)) return;
+        if (!forceShow) shownPosterIdsThisSession.add(p.id);
 
-        let srcUrl = p.imageUrl || '';
-        if (p.mediaId && global.MB_MEDIA_DB) {
-            const blobUrl = await global.MB_MEDIA_DB.getObjectUrl(p.mediaId);
-            if (blobUrl) srcUrl = blobUrl;
-        }
+        const preferVideo = p.mediaType === 'video' || isLikelyVideoUrl(p.videoUrl || p.imageUrl);
+        const srcUrl = await resolveMediaSource(p, preferVideo);
         if (!srcUrl) return;
 
         const modal = document.getElementById('posterModal');
         const img = document.getElementById('posterImgEl');
         const vid = document.getElementById('posterVideoEl');
+        const ifr = document.getElementById('posterIframeEl');
+        const unmuteBtn = document.getElementById('posterUnmuteBtn');
         const title = document.getElementById('posterTitleText');
         const cap = document.getElementById('posterCaptionText');
         const cdEl = document.getElementById('posterCountdown');
         if (!modal || !img) return;
 
-        if (p.mediaType === 'video' && vid) {
+        const embedUrl = getEmbedVideoUrl(srcUrl);
+        if (embedUrl && ifr) {
             img.classList.add('hidden');
+            if (vid) { vid.pause?.(); vid.classList.add('hidden'); }
+            if (unmuteBtn) unmuteBtn.classList.add('hidden');
+            ifr.classList.remove('hidden');
+            ifr.src = embedUrl;
+        } else if ((preferVideo || isLikelyVideoUrl(srcUrl)) && vid) {
+            img.classList.add('hidden');
+            if (ifr) { ifr.src = ''; ifr.classList.add('hidden'); }
             vid.classList.remove('hidden');
+            vid.muted = true;
+            vid.playsInline = true;
             vid.src = srcUrl;
-            vid.play?.().catch(() => {});
+            vid.load();
+            const tryPlay = () => {
+                const pr = vid.play?.();
+                if (pr && typeof pr.catch === 'function') {
+                    pr.catch(() => {
+                        if (unmuteBtn) { unmuteBtn.textContent = '▶ Phát Video'; unmuteBtn.classList.remove('hidden'); }
+                    });
+                }
+            };
+            tryPlay();
+            if (unmuteBtn) {
+                unmuteBtn.textContent = '🔊 Bật Tiếng';
+                unmuteBtn.classList.remove('hidden');
+                unmuteBtn.onclick = () => {
+                    if (vid.paused) { vid.muted = false; vid.play?.().catch(() => {}); unmuteBtn.textContent = '🔇 Tắt Tiếng'; }
+                    else { vid.muted = !vid.muted; unmuteBtn.textContent = vid.muted ? '🔊 Bật Tiếng' : '🔇 Tắt Tiếng'; }
+                };
+            }
         } else {
             if (vid) { vid.pause?.(); vid.classList.add('hidden'); }
+            if (ifr) { ifr.src = ''; ifr.classList.add('hidden'); }
+            if (unmuteBtn) unmuteBtn.classList.add('hidden');
             img.classList.remove('hidden');
             img.src = srcUrl;
         }
@@ -11731,22 +12525,26 @@
         const cfg = loadServerConfig();
         const now = Date.now();
         const activeVideos = (cfg.adVideos || []).filter((v) => (!v.publishAt || v.publishAt <= now) && (!v.expireAt || v.expireAt > now));
-        const ad = activeVideos[Math.floor(Math.random() * activeVideos.length)] || (cfg.adVideos || [])[0] || { title: '☕ Meow Brew Tycoon Official', desc: 'Cảm ơn bạn đã ủng hộ máy chủ hoạt động miễn phí!', videoUrl: '' };
+        // Ưu tiên chọn các video QC thật có link/file đã tải lên trước màn hình chờ mặc định
+        const playableAds = activeVideos.filter((v) => v.videoUrl || v.cloudBlobId || v.mediaId);
+        const pool = playableAds.length ? playableAds : activeVideos;
+        const ad = pool[Math.floor(Math.random() * pool.length)] || (cfg.adVideos || [])[0] || { title: '☕ Meow Brew Tycoon Official', desc: 'Cảm ơn bạn đã ủng hộ máy chủ hoạt động miễn phí!', videoUrl: '' };
         const body = document.getElementById('rewardAdBody');
         if (!body) return;
 
-        let resolvedUrl = ad.videoUrl || '';
-        if (ad.mediaId && global.MB_MEDIA_DB) {
-            const localUrl = await global.MB_MEDIA_DB.getObjectUrl(ad.mediaId);
-            if (localUrl) resolvedUrl = localUrl;
-        }
+        body.innerHTML = `<div class="h-[58vh] rounded-2xl bg-black/75 flex items-center justify-center text-sm font-extrabold text-emerald-200">🔄 Đang tải video quảng cáo...</div>`;
+        const resolvedUrl = await resolveMediaSource(ad, true);
+        const embedUrl = getEmbedVideoUrl(resolvedUrl);
 
         let left = 15;
         body.innerHTML = `
             <div class="rounded-2xl overflow-hidden bg-black/85 border border-emerald-400/50 flex flex-col">
-                <div class="w-full h-[64vh] bg-black flex items-center justify-center overflow-hidden">
-                    ${resolvedUrl ? `
-                        <video id="rewardedVideoPlayer" src="${escapeHtml(resolvedUrl)}" autoplay muted playsinline loop controls class="w-full h-full object-contain bg-black"></video>
+                <div class="relative w-full h-[64vh] bg-black flex items-center justify-center overflow-hidden">
+                    ${embedUrl ? `
+                        <iframe id="rewardedIframePlayer" src="${escapeHtml(embedUrl)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen class="w-full h-full border-0 bg-black"></iframe>
+                    ` : resolvedUrl ? `
+                        <video id="rewardedVideoPlayer" src="${escapeHtml(resolvedUrl)}" autoplay muted playsinline loop controls preload="auto" class="w-full h-full object-contain bg-black"></video>
+                        <button type="button" id="rewardedUnmuteBtn" class="btn-press absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-amber-400/95 text-amber-950 font-extrabold text-xs shadow-lg">🔊 Bật Tiếng</button>
                     ` : `
                         <div class="p-8 text-center bg-gradient-to-br from-indigo-950 via-purple-950 to-amber-950 w-full h-full flex flex-col items-center justify-center space-y-3">
                             <div class="text-7xl animate-bounce">🎬🐱☕</div>
@@ -11761,6 +12559,28 @@
                 </div>
             </div>
         `;
+        const vidEl = document.getElementById('rewardedVideoPlayer');
+        const unmuteBtn = document.getElementById('rewardedUnmuteBtn');
+        if (vidEl) {
+            vidEl.muted = true;
+            vidEl.playsInline = true;
+            vidEl.load();
+            const pr = vidEl.play?.();
+            if (pr && typeof pr.catch === 'function') {
+                pr.catch(() => {
+                    if (unmuteBtn) unmuteBtn.textContent = '▶ Nhấn Để Phát Video';
+                });
+            }
+            vidEl.addEventListener('error', () => {
+                if (unmuteBtn) unmuteBtn.textContent = '⚠️ Link video không hỗ trợ';
+            });
+            if (unmuteBtn) {
+                unmuteBtn.addEventListener('click', () => {
+                    if (vidEl.paused) { vidEl.muted = false; vidEl.play?.().catch(() => {}); unmuteBtn.textContent = '🔇 Tắt Tiếng'; }
+                    else { vidEl.muted = !vidEl.muted; unmuteBtn.textContent = vidEl.muted ? '🔊 Bật Tiếng' : '🔇 Tắt Tiếng'; }
+                });
+            }
+        }
         clearInterval(adCountdownTimer);
         adCountdownTimer = setInterval(() => {
             left--;
@@ -11774,6 +12594,10 @@
                 btn.textContent = '🎁 Nhận Quà Ngay!';
                 btn.className = 'btn-press px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-extrabold text-xs';
                 btn.addEventListener('click', () => {
+                    const rv = document.getElementById('rewardedVideoPlayer');
+                    if (rv) { try { rv.pause(); } catch (_) {} rv.removeAttribute('src'); }
+                    const ri = document.getElementById('rewardedIframePlayer');
+                    if (ri) ri.src = '';
                     document.getElementById('rewardedAdModal')?.classList.replace('flex', 'hidden');
                     if (rewardType === 'offline') {
                         claimOfflineReward(2);
@@ -12169,12 +12993,18 @@
     // ------------------------------------------
     let activeAdminTab = 'users';
     let draftPosterImgUrl = '';
+    let draftPosterVideoUrl = '';
     let draftPosterMediaId = '';
+    let draftPosterCloudBlobId = '';
     let draftPosterMediaType = 'image';
     let draftPosterFileName = '';
+    let draftPosterSyncNote = '';
     let editingPosterId = null;
     let draftAdMediaId = '';
+    let draftAdVideoUrl = '';
+    let draftAdCloudBlobId = '';
     let draftAdFileName = '';
+    let draftAdSyncNote = '';
     let editingAdId = null;
 
     function toDatetimeLocalVal(ts) {
@@ -12534,9 +13364,9 @@
                                 🖼️🎬 Chọn Ảnh hoặc Video Từ Máy
                                 <input type="file" id="admPosterFileInp" accept="image/*,video/*" class="hidden" />
                             </label>
-                            <input id="admPosterUrlInp" value="${escapeHtml(editP?.imageUrl?.startsWith('http') ? editP.imageUrl : '')}" placeholder="Hoặc dán link Ảnh / Video MP4..." class="flex-1 min-w-[150px] px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
+                            <input id="admPosterUrlInp" value="${escapeHtml((editP?.videoUrl || editP?.imageUrl || '').startsWith('http') ? (editP.videoUrl || editP.imageUrl) : '')}" placeholder="Hoặc dán link Ảnh / Video MP4 / YouTube..." class="flex-1 min-w-[150px] px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
                         </div>
-                        ${draftPosterFileName ? `<div class="text-[11px] text-emerald-300 font-bold">✅ Đã chọn từ máy: ${escapeHtml(draftPosterFileName)} (${draftPosterMediaType === 'video' ? '🎬 Video' : '🖼️ Ảnh'})</div>` : ''}
+                        ${draftPosterFileName ? `<div class="text-[11px] text-emerald-300 font-bold">✅ Đã chọn: ${escapeHtml(draftPosterFileName)} (${draftPosterMediaType === 'video' ? '🎬 Video' : '🖼️ Ảnh'}) ${draftPosterSyncNote ? `• ${escapeHtml(draftPosterSyncNote)}` : ''}</div>` : ''}
                         ${draftPosterImgUrl && draftPosterMediaType === 'image' ? `<img src="${draftPosterImgUrl}" class="max-h-24 rounded-xl border border-amber-300/40 mx-auto" />` : ''}
                         <div class="flex flex-wrap gap-1.5">
                             <button id="admPubPosterBtn" class="btn-press px-4 py-1.5 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">${editP ? '💾 Lưu Chỉnh Sửa Poster' : '🚀 Phát Hành / Hẹn Giờ Poster'}</button>
@@ -12546,7 +13376,7 @@
                             ${posters.length ? posters.map((ps) => `
                                 <div class="p-2 rounded-xl bg-black/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                     <div class="min-w-0 flex-1">
-                                        <b>${ps.mediaType === 'video' ? '🎬' : '🖼️'} ${escapeHtml(ps.title)}</b> ${ps.active ? '<span class="text-emerald-300">🟢 Bật</span>' : '<span class="text-rose-300">⏸️ Tắt</span>'}
+                                        <b>${ps.mediaType === 'video' ? '🎬' : '🖼️'} ${escapeHtml(ps.title)}</b> ${ps.active ? '<span class="text-emerald-300">🟢 Bật</span>' : '<span class="text-rose-300">⏸️ Tắt</span>'} ${(ps.imageUrl || ps.videoUrl || ps.cloudBlobId) ? '<span class="text-sky-300 text-[9px]">☁️ Toàn Server</span>' : '<span class="text-amber-300 text-[9px]">💻 Cục bộ</span>'}
                                         <div class="text-[10px] text-amber-200/75">🕒 ${D().formatVnDateTime(ps.publishAt)} → ⏰ ${D().formatVnDateTime(ps.expireAt)}</div>
                                     </div>
                                     <div class="flex gap-1">
@@ -12559,18 +13389,18 @@
                         </div>
                     </div>
 
-                    <!-- 2. Quảng Cáo Video Tự Nguyện (Chọn Video Từ Máy + Hẹn Giờ + Chỉnh Sửa / Xóa) -->
+                    <!-- 2. Quảng Cáo Video Tự Nguyện (Chọn Video Từ Máy / Link YouTube / MP4 + Hẹn Giờ + Chỉnh Sửa / Xóa) -->
                     <div class="p-3 rounded-2xl bg-emerald-950/45 border border-emerald-400/35 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <div>
-                                <div class="text-xs font-extrabold text-emerald-200">📺 Video Quảng Cáo Tự Nguyện (Chọn Video trực tiếp từ máy, phát gần Full Màn Hình)</div>
-                                <div class="text-[10px] text-amber-100/80">Hẹn giờ phát hành & thu hồi, chỉnh sửa & xóa video bất cứ lúc nào!</div>
+                                <div class="text-xs font-extrabold text-emerald-200">📺 Video Quảng Cáo Tự Nguyện (Đồng bộ toàn server — hỗ trợ File máy, MP4 & YouTube!)</div>
+                                <div class="text-[10px] text-amber-100/80">Video từ máy ≤700KB tự đồng bộ Cloud qua Firestore; video lớn hơn hãy dán link MP4 / YouTube (hoặc bật Firebase Storage)!</div>
                             </div>
                             <button id="admToggleAdsBtn" class="btn-press px-4 py-1.5 rounded-xl font-extrabold text-xs ${cfg.rewardedAdsEnabled ? 'bg-emerald-400 text-slate-950' : 'bg-white/15 text-amber-100'}">${cfg.rewardedAdsEnabled ? '✅ ĐANG BẬT' : '⏸️ ĐANG TẮT'}</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                             <input id="admAdTitleInp" value="${escapeHtml(editAd?.title || '')}" placeholder="Tên chiến dịch QC..." class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-bold" />
-                            <input id="admAdUrlInp" value="${escapeHtml(editAd?.videoUrl || '')}" placeholder="Link video MP4 (hoặc chọn file bên dưới)..." class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
+                            <input id="admAdUrlInp" value="${escapeHtml(editAd?.videoUrl || '')}" placeholder="Link YouTube / MP4 (hoặc chọn file bên dưới)..." class="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white" />
                             <label class="text-[10px] text-emerald-200 font-bold">🕒 Hẹn Phát:<input id="admAdStartInp" type="datetime-local" value="${toDatetimeLocalVal(editAd?.publishAt || now)}" class="mt-0.5 w-full px-2 py-1 rounded-xl bg-black/45 border border-white/15 text-xs text-white" /></label>
                             <label class="text-[10px] text-rose-200 font-bold">⏰ Hẹn Thu Hồi:<input id="admAdEndInp" type="datetime-local" value="${toDatetimeLocalVal(editAd?.expireAt || (now + 72 * 3600000))}" class="mt-0.5 w-full px-2 py-1 rounded-xl bg-black/45 border border-white/15 text-xs text-white" /></label>
                         </div>
@@ -12581,13 +13411,13 @@
                             </label>
                             <button id="admAddAdBtn" class="btn-press px-4 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">${editAd ? '💾 Lưu Sửa Video QC' : '+ Thêm Video QC'}</button>
                             ${editAd ? '<button id="admCancelEditAd" class="text-[10px] text-rose-300 font-bold underline">Hủy sửa</button>' : ''}
-                            ${draftAdFileName ? `<span class="text-[11px] text-emerald-300 font-bold">✅ ${escapeHtml(draftAdFileName)}</span>` : ''}
+                            ${draftAdFileName ? `<span class="text-[11px] text-emerald-300 font-bold">✅ ${escapeHtml(draftAdFileName)} ${draftAdSyncNote ? `• ${escapeHtml(draftAdSyncNote)}` : ''}</span>` : ''}
                         </div>
                         <div class="space-y-1 max-h-36 overflow-y-auto">
                             ${(cfg.adVideos || []).map((v) => `
                                 <div class="p-1.5 rounded-lg bg-black/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                     <div class="min-w-0 flex-1">
-                                        <b>🎬 ${escapeHtml(v.title)}</b> ${v.mediaId ? '<span class="text-emerald-300">(Video từ máy)</span>' : (v.videoUrl ? '(Link MP4)' : '(Màn hình giới thiệu)')}
+                                        <b>🎬 ${escapeHtml(v.title)}</b> ${(v.videoUrl || v.cloudBlobId) ? '<span class="text-sky-300">(☁️ Phát Toàn Server)</span>' : (v.mediaId ? '<span class="text-amber-300">(💻 Chỉ máy cục bộ)</span>' : '(Màn hình giới thiệu)')}
                                         <div class="text-[10px] text-amber-200/70">${v.publishAt ? `🕒 ${D().formatVnDateTime(v.publishAt)} → ⏰ ${D().formatVnDateTime(v.expireAt)}` : 'Phát mọi lúc'}</div>
                                     </div>
                                     <div class="flex gap-1">
@@ -12600,24 +13430,42 @@
                     </div>
                 </div>
             `;
-            document.getElementById('admCancelEditP')?.addEventListener('click', () => { editingPosterId = null; draftPosterImgUrl = ''; draftPosterMediaId = ''; draftPosterFileName = ''; renderAdminModal(); });
-            document.getElementById('admCancelEditAd')?.addEventListener('click', () => { editingAdId = null; draftAdMediaId = ''; draftAdFileName = ''; renderAdminModal(); });
+            document.getElementById('admCancelEditP')?.addEventListener('click', () => { editingPosterId = null; draftPosterImgUrl = ''; draftPosterVideoUrl = ''; draftPosterMediaId = ''; draftPosterCloudBlobId = ''; draftPosterFileName = ''; draftPosterSyncNote = ''; renderAdminModal(); });
+            document.getElementById('admCancelEditAd')?.addEventListener('click', () => { editingAdId = null; draftAdMediaId = ''; draftAdVideoUrl = ''; draftAdCloudBlobId = ''; draftAdFileName = ''; draftAdSyncNote = ''; renderAdminModal(); });
             document.getElementById('admPosterFileInp')?.addEventListener('change', async (e) => {
                 const f = e.target.files?.[0]; e.target.value = '';
                 if (!f) return;
                 draftPosterFileName = f.name;
+                draftPosterSyncNote = '🔄 Đang tải lên Cloud...';
                 if (f.type && f.type.startsWith('video/')) {
                     draftPosterMediaType = 'video';
                     draftPosterMediaId = 'pst_vid_' + Date.now();
                     draftPosterImgUrl = '';
-                    await global.MB_MEDIA_DB?.put(draftPosterMediaId, f);
-                    showToast(`🎬 Đã lưu video "${f.name}" vào bộ nhớ máy!`);
+                    draftPosterVideoUrl = '';
+                    draftPosterCloudBlobId = '';
+                    showToast(`⏳ Đang tải video "${f.name}" lên Cloud...`);
+                    const up = await uploadVideoToCloud(draftPosterMediaId, f);
+                    draftPosterVideoUrl = up.cloudUrl || '';
+                    draftPosterCloudBlobId = up.cloudBlobId || '';
+                    if (up.synced) {
+                        draftPosterSyncNote = '☁️ Đã đồng bộ Toàn Server!';
+                        showToast(`☁️ Đã tải video "${f.name}" lên Cloud thành công! Tất cả người chơi đều xem được!`);
+                    } else if (up.tooLarge) {
+                        draftPosterSyncNote = '⚠️ File >700KB (chỉ máy này) — hãy dán link MP4/YouTube hoặc bật Firebase Storage!';
+                        showToast('⚠️ Video >700KB & Firebase Storage chưa bật nên chỉ máy bạn xem được. Hãy dán link MP4 / YouTube hoặc bật Firebase Storage để toàn server xem!');
+                    } else {
+                        draftPosterSyncNote = '💻 Đã lưu cục bộ';
+                        showToast(`🎬 Đã lưu video "${f.name}"!`);
+                    }
                 } else {
                     draftPosterMediaType = 'image';
                     draftPosterMediaId = 'pst_img_' + Date.now();
+                    draftPosterVideoUrl = '';
+                    draftPosterCloudBlobId = '';
                     await global.MB_MEDIA_DB?.put(draftPosterMediaId, f);
-                    if (global.MB_SOCIAL?.compressImageFile) draftPosterImgUrl = await global.MB_SOCIAL.compressImageFile(f, 1280, 0.85);
-                    showToast(`🖼️ Đã chọn ảnh "${f.name}"!`);
+                    draftPosterImgUrl = await compressPosterImageAdaptive(f);
+                    draftPosterSyncNote = draftPosterImgUrl ? '☁️ Đã nén chuẩn Cloud (Toàn Server xem được!)' : '💻 Lưu cục bộ';
+                    showToast(`🖼️ Đã chọn & tối ưu ảnh Poster "${f.name}" cho mọi thiết bị!`);
                 }
                 renderAdminModal();
             });
@@ -12633,26 +13481,28 @@
                 if (!c.posters) c.posters = [];
                 const existing = editingPosterId ? c.posters.find((x) => x.id === editingPosterId) : null;
                 const mediaId = draftPosterMediaId || existing?.mediaId || '';
-                const finalImg = draftPosterImgUrl || urlInp || existing?.imageUrl || '';
-                const isVidUrl = /\.(mp4|webm|ogg)(\?|$)/i.test(urlInp);
-                const mediaType = draftPosterMediaId ? draftPosterMediaType : (isVidUrl ? 'video' : (existing?.mediaType || 'image'));
-                if (!mediaId && !finalImg) { showToast('Hãy chọn Ảnh / Video từ máy hoặc dán link trước!'); return; }
+                const cloudBlobId = draftPosterCloudBlobId || (!draftPosterMediaId ? (existing?.cloudBlobId || '') : '');
+                const isVidUrl = isLikelyVideoUrl(urlInp);
+                const mediaType = draftPosterMediaId ? draftPosterMediaType : (urlInp ? (isVidUrl ? 'video' : 'image') : (existing?.mediaType || 'image'));
+                const finalImg = mediaType === 'image' ? (draftPosterImgUrl || urlInp || existing?.imageUrl || '') : '';
+                const finalVid = mediaType === 'video' ? (draftPosterVideoUrl || urlInp || existing?.videoUrl || '') : '';
+                if (!mediaId && !cloudBlobId && !finalImg && !finalVid) { showToast('Hãy chọn Ảnh / Video từ máy hoặc dán link trước!'); return; }
                 const obj = {
                     id: existing?.id || ('pst_' + Date.now()), active: true, title, caption,
-                    mediaType, mediaId, imageUrl: mediaType === 'image' ? finalImg : '', videoUrl: mediaType === 'video' ? urlInp : '',
+                    mediaType, mediaId, cloudBlobId, imageUrl: finalImg, videoUrl: finalVid,
                     publishAt, expireAt
                 };
                 if (existing) Object.assign(existing, obj);
                 else c.posters.unshift(obj);
                 c.poster = obj;
-                editingPosterId = null; draftPosterImgUrl = ''; draftPosterMediaId = ''; draftPosterFileName = '';
+                editingPosterId = null; draftPosterImgUrl = ''; draftPosterVideoUrl = ''; draftPosterMediaId = ''; draftPosterCloudBlobId = ''; draftPosterFileName = ''; draftPosterSyncNote = '';
                 saveServerConfig(c);
-                showToast('📢 Đã lưu & phát hành Poster toàn server!');
+                showToast('📢 Đã lưu & phát hành Poster toàn server! Người chơi vào lại sẽ thấy ngay!');
                 renderAdminModal();
             });
             document.getElementById('admPreviewPosterBtn')?.addEventListener('click', () => checkAndShowServerPoster(true));
             body.querySelectorAll('[data-edit-pst]').forEach((b) => b.addEventListener('click', () => {
-                editingPosterId = b.dataset.editPst; draftPosterFileName = ''; draftPosterMediaId = ''; draftPosterImgUrl = '';
+                editingPosterId = b.dataset.editPst; draftPosterFileName = ''; draftPosterMediaId = ''; draftPosterCloudBlobId = ''; draftPosterImgUrl = ''; draftPosterVideoUrl = ''; draftPosterSyncNote = '';
                 renderAdminModal();
             }));
             body.querySelectorAll('[data-tog-pst]').forEach((b) => b.addEventListener('click', () => {
@@ -12680,13 +13530,28 @@
                 if (!f) return;
                 draftAdFileName = f.name;
                 draftAdMediaId = 'ad_vid_' + Date.now();
-                await global.MB_MEDIA_DB?.put(draftAdMediaId, f);
-                showToast(`🎬 Đã chọn video QC "${f.name}" từ máy!`);
+                draftAdVideoUrl = '';
+                draftAdCloudBlobId = '';
+                draftAdSyncNote = '🔄 Đang tải lên Cloud...';
+                showToast(`⏳ Đang tải video QC "${f.name}" lên Cloud...`);
+                const up = await uploadVideoToCloud(draftAdMediaId, f);
+                draftAdVideoUrl = up.cloudUrl || '';
+                draftAdCloudBlobId = up.cloudBlobId || '';
+                if (up.synced) {
+                    draftAdSyncNote = '☁️ Đã đồng bộ Toàn Server!';
+                    showToast(`☁️ Video QC "${f.name}" đã đồng bộ Cloud — mọi người chơi đều xem được!`);
+                } else if (up.tooLarge) {
+                    draftAdSyncNote = '⚠️ Video >700KB (chỉ máy bạn) — dán link YouTube/MP4 hoặc bật Firebase Storage!';
+                    showToast('⚠️ Video >700KB & Firebase Storage chưa bật. Hãy dán link YouTube / MP4 để toàn bộ người chơi đều phát được video!');
+                } else {
+                    draftAdSyncNote = '💻 Đã lưu cục bộ';
+                    showToast(`🎬 Đã chọn video QC "${f.name}"!`);
+                }
                 renderAdminModal();
             });
             document.getElementById('admAddAdBtn')?.addEventListener('click', () => {
                 const title = (document.getElementById('admAdTitleInp')?.value || '').trim();
-                const videoUrl = (document.getElementById('admAdUrlInp')?.value || '').trim();
+                const urlInp = (document.getElementById('admAdUrlInp')?.value || '').trim();
                 const sVal = document.getElementById('admAdStartInp')?.value;
                 const eVal = document.getElementById('admAdEndInp')?.value;
                 const publishAt = sVal ? new Date(sVal).getTime() : Date.now();
@@ -12694,17 +13559,20 @@
                 if (!title) { showToast('Nhập tên chiến dịch QC!'); return; }
                 const c = loadServerConfig();
                 const existing = editingAdId ? (c.adVideos || []).find((x) => x.id === editingAdId) : null;
+                const finalVidUrl = draftAdVideoUrl || urlInp || existing?.videoUrl || '';
+                const finalBlobId = draftAdCloudBlobId || (!draftAdMediaId ? (existing?.cloudBlobId || '') : '');
                 const obj = {
                     id: existing?.id || ('ad_' + Date.now()), title, desc: 'Xem hết 15s để nhận quà VIP!',
-                    videoUrl, mediaId: draftAdMediaId || existing?.mediaId || '', publishAt, expireAt
+                    videoUrl: finalVidUrl, mediaId: draftAdMediaId || existing?.mediaId || '', cloudBlobId: finalBlobId,
+                    publishAt, expireAt
                 };
                 if (existing) Object.assign(existing, obj);
                 else c.adVideos.push(obj);
-                editingAdId = null; draftAdMediaId = ''; draftAdFileName = '';
-                saveServerConfig(c); showToast('📺 Đã lưu chiến dịch Video QC!'); renderAdminModal();
+                editingAdId = null; draftAdMediaId = ''; draftAdVideoUrl = ''; draftAdCloudBlobId = ''; draftAdFileName = ''; draftAdSyncNote = '';
+                saveServerConfig(c); showToast('📺 Đã lưu & đồng bộ chiến dịch Video QC toàn server!'); renderAdminModal();
             });
             body.querySelectorAll('[data-edit-ad]').forEach((b) => b.addEventListener('click', () => {
-                editingAdId = b.dataset.editAd; draftAdMediaId = ''; draftAdFileName = ''; renderAdminModal();
+                editingAdId = b.dataset.editAd; draftAdMediaId = ''; draftAdVideoUrl = ''; draftAdCloudBlobId = ''; draftAdFileName = ''; draftAdSyncNote = ''; renderAdminModal();
             }));
             body.querySelectorAll('[data-del-ad]').forEach((b) => b.addEventListener('click', () => {
                 const c = loadServerConfig();
@@ -12922,6 +13790,7 @@ service cloud.firestore {
     }
     match /groupRooms/{code}/messages/{msgId} { allow read, write: if true; }
     match /serverConfig/{docId} { allow read, write: if true; }
+    match /mediaBlobs/{mediaId} { allow read, write: if true; }
     match /giftInbox/{inboxKey} { allow read, write: if true; }
     match /userReports/{repId} { allow read, write: if true; }
     match /adminRevenue/{docId} { allow read, write: if true; }
@@ -12959,7 +13828,11 @@ service cloud.firestore {
                                 <div class="text-[10px] font-bold text-rose-200">🔇 Khóa Chat Toàn Server:</div>
                                 <button id="admGlobalMuteBtn" class="btn-press w-full py-1.5 rounded-lg font-extrabold text-xs ${cfg.globalMute ? 'bg-rose-500 text-white' : 'bg-white/15 text-amber-100'}">${cfg.globalMute ? '🔇 ĐANG KHÓA CHAT' : '💬 Đang Mở Chat'}</button>
                             </div>
-                            <div class="p-2 rounded-xl bg-fuchsia-950/45 border border-fuchsia-400/35 flex flex-col justify-between">
+                            <div class="p-2 rounded-xl bg-black/35 border border-white/10 flex flex-col justify-between">
+                                <div class="text-[10px] font-bold text-sky-200">📷 Gửi Ảnh Trong Chat:</div>
+                                <button id="admToggleChatImgBtn" class="btn-press w-full py-1.5 rounded-lg font-extrabold text-xs ${cfg.allowChatImages !== false ? 'bg-emerald-500/35 text-emerald-100' : 'bg-rose-500 text-white'}">${cfg.allowChatImages !== false ? '✅ Đang Cho Phép' : '🚫 Đang Tắt'}</button>
+                            </div>
+                            <div class="p-2 rounded-xl bg-fuchsia-950/45 border border-fuchsia-400/35 flex flex-col justify-between sm:col-span-3">
                                 <div class="text-[10px] font-bold text-fuchsia-200">🟣 Phát Quà Toàn Server:</div>
                                 <button id="admBulkPurpleBtn" class="btn-press w-full py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white font-extrabold text-xs">🎁 Tặng +10 🟣 Tất Cả User</button>
                             </div>
@@ -12998,6 +13871,11 @@ service cloud.firestore {
             document.getElementById('admGlobalMuteBtn')?.addEventListener('click', () => {
                 const c = loadServerConfig(); c.globalMute = !c.globalMute; saveServerConfig(c);
                 showToast(c.globalMute ? '🔇 Đã KHÓA CHAT toàn server!' : '💬 Đã MỞ LẠI CHAT toàn server!');
+                renderAdminModal();
+            });
+            document.getElementById('admToggleChatImgBtn')?.addEventListener('click', () => {
+                const c = loadServerConfig(); c.allowChatImages = (c.allowChatImages === false); saveServerConfig(c);
+                showToast(c.allowChatImages ? '📷 Đã BẬT cho phép gửi ảnh trong chat!' : '🚫 Đã TẮT gửi ảnh trong chat!');
                 renderAdminModal();
             });
             document.getElementById('admBulkPurpleBtn')?.addEventListener('click', () => {
@@ -13103,7 +13981,14 @@ service cloud.firestore {
         document.getElementById('closeGiftcodeBtn')?.addEventListener('click', () => document.getElementById('giftcodeModal')?.classList.replace('flex', 'hidden'));
         document.getElementById('redeemGiftcodeBtn')?.addEventListener('click', redeemGiftcode);
         document.getElementById('openRewardAdBtn')?.addEventListener('click', () => openRewardedAdModal('hub'));
-        document.getElementById('closeRewardAdBtn')?.addEventListener('click', () => { clearInterval(adCountdownTimer); document.getElementById('rewardedAdModal')?.classList.replace('flex', 'hidden'); });
+        document.getElementById('closeRewardAdBtn')?.addEventListener('click', () => {
+            clearInterval(adCountdownTimer);
+            const rv = document.getElementById('rewardedVideoPlayer');
+            if (rv) { try { rv.pause(); } catch (_) {} rv.removeAttribute('src'); }
+            const ri = document.getElementById('rewardedIframePlayer');
+            if (ri) ri.src = '';
+            document.getElementById('rewardedAdModal')?.classList.replace('flex', 'hidden');
+        });
         document.getElementById('closePosterBtn')?.addEventListener('click', closeServerPoster);
         document.getElementById('claimOfflineNormalBtn')?.addEventListener('click', () => claimOfflineReward(1));
         document.getElementById('claimOfflineDoubleAdBtn')?.addEventListener('click', () => {
@@ -13185,13 +14070,18 @@ service cloud.firestore {
         document.getElementById('chatBubbleBtn')?.addEventListener('click', () => {
             const pop = document.getElementById('chatPopover');
             if (!pop) return;
-            pop.classList.toggle('hidden');
-            if (!pop.classList.contains('hidden') && global.MB_SOCIAL) {
+            const willOpen = pop.classList.contains('hidden');
+            pop.classList.toggle('hidden', !willOpen);
+            pop.classList.toggle('flex', willOpen);
+            if (willOpen && global.MB_SOCIAL) {
                 global.MB_SOCIAL.clearActiveTabUnread();
                 global.MB_SOCIAL.renderChatChannelUI();
             }
         });
-        document.getElementById('closeChatPopoverBtn')?.addEventListener('click', () => document.getElementById('chatPopover')?.classList.add('hidden'));
+        document.getElementById('closeChatPopoverBtn')?.addEventListener('click', () => {
+            const pop = document.getElementById('chatPopover');
+            if (pop) { pop.classList.add('hidden'); pop.classList.remove('flex'); }
+        });
         document.getElementById('openAllOnlineBtn')?.addEventListener('click', openAllOnlineModal);
         document.getElementById('chatForm')?.addEventListener('submit', (e) => {
             e.preventDefault();
