@@ -146,6 +146,7 @@
             <button id="openTrainBtn" data-i18n="train" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-teal-200 whitespace-nowrap hover:bg-teal-500/25">🏋️ Tập Huấn</button>
             <button id="openDailyBtn" data-i18n="daily" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-amber-100 whitespace-nowrap hover:bg-amber-500/25">📜 Nhiệm Vụ</button>
             <button id="openWorldBtn" data-i18n="world" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-sky-200 whitespace-nowrap hover:bg-sky-500/25">🌍 Tham Quan</button>
+            <button id="openWallFramesBtn" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-fuchsia-200 whitespace-nowrap hover:bg-fuchsia-500/25">🖼️ Tranh Tường</button>
             <button id="toggleLayoutBtn" data-i18n="layout" class="btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-amber-200 whitespace-nowrap hover:bg-amber-500/25">🛋️ Xếp Đồ</button>
         </div>
     </header>
@@ -166,10 +167,14 @@
             <div class="flex items-center gap-1.5"><span>💖</span><div class="flex-1 h-1.5 bg-black/50 rounded-full overflow-hidden"><div id="barHappy" class="h-full bg-pink-400" style="width:90%"></div></div></div>
             <div class="flex items-center gap-1.5"><span>❤️‍🩹</span><div class="flex-1 h-1.5 bg-black/50 rounded-full overflow-hidden"><div id="barHealth" class="h-full bg-emerald-400" style="width:100%"></div></div></div>
         </div>
+        <div id="statusCatFloorWrap" class="hidden mt-1.5 pt-1.5 border-t border-white/10 flex items-center gap-1.5 text-[10px]">
+            <span class="text-sky-200 font-bold whitespace-nowrap">🏢 Tầng:</span>
+            <select id="statusCatFloorSel" class="flex-1 min-w-0 px-1.5 py-0.5 rounded-lg bg-black/50 border border-sky-400/30 text-[10px] text-amber-100 font-bold"></select>
+        </div>
     </div>
 
     <!-- THANH CHUYỂN TẦNG & KHU VƯỜN NGOÀI TRỜI -->
-    <div id="floorSwitcherBar" class="fixed top-[236px] sm:top-[244px] left-2.5 z-20 glass-panel rounded-2xl p-1 flex flex-col gap-1 shadow-lg"></div>
+    <div id="floorSwitcherBar" class="fixed top-[274px] sm:top-[282px] left-2.5 z-20 glass-panel rounded-2xl p-1 flex flex-col gap-1 shadow-lg"></div>
 
     <!-- ORDERS CONTAINER (PHẢI TRÊN, DƯỚI TOP HUD) -->
     <div id="ordersContainer" class="fixed top-[116px] sm:top-[120px] right-2.5 z-20 pointer-events-none flex flex-col items-end gap-1.5 max-w-[200px]"></div>
@@ -428,6 +433,20 @@
                 <button id="redeemGiftcodeBtn" class="btn-press px-4 py-2 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs">Đổi Quà</button>
             </div>
             <div id="referralBox" class="p-3 rounded-2xl bg-sky-950/55 border border-sky-400/35 space-y-1.5 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- MODAL QUẢN LÝ KHUNG TRANH TRÌNH CHIẾU ĐỘNG TRÊN TƯỜNG (NHIỀU KÍCH THƯỚC, ĐỘC LẬP TỪNG TẦNG) -->
+    <div id="wallFramesModal" class="fixed inset-0 z-[72] bg-black/80 hidden items-center justify-center p-2 sm:p-4">
+        <div class="glass-panel rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden border-fuchsia-400/45 shadow-2xl">
+            <div class="p-3.5 border-b border-fuchsia-300/20 flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-extrabold text-fuchsia-200">🖼️ Khung Tranh Tường Trình Chiếu Động</h2>
+                    <div id="wallFramesFloorSub" class="text-[11px] text-amber-200/80">Mỗi tầng có bộ khung tranh riêng — tùy chỉnh nhiều kích thước & tải nhiều ảnh trình chiếu tự động!</div>
+                </div>
+                <button id="closeWallFramesBtn" class="btn-press px-3 py-1 rounded-xl bg-white/10 text-amber-200 font-bold text-xs">✕ Đóng</button>
+            </div>
+            <div id="wallFramesModalBody" class="p-3.5 space-y-3 overflow-y-auto"></div>
         </div>
     </div>
 
@@ -2186,50 +2205,55 @@
             ? viewSt.placedByFloor[activeFloor]
             : (activeFloor === 'floor1' ? (viewSt.placedItems || [...toys, ...gear]) : []);
         const amb = AMBIENT_MODES[(viewSt.ambientIdx || 0) % AMBIENT_MODES.length];
-        const bgTheme = BACKGROUND_THEMES[viewSt.activeBg || 'cozy'] || BACKGROUND_THEMES.cozy;
+        // MỖI TẦNG LÀ 1 KHÔNG GIAN ĐỘC LẬP: đọc nền riêng của tầng (bgByFloor[activeFloor]) thay vì dùng chung!
+        const floorCustomBgKey = (viewSt.bgByFloor && viewSt.bgByFloor[activeFloor])
+            ? viewSt.bgByFloor[activeFloor]
+            : (activeFloor === 'floor1' ? (viewSt.activeBg || 'cozy') : '');
+        const bgTheme = (floorCustomBgKey && BACKGROUND_THEMES[floorCustomBgKey]) ? BACKGROUND_THEMES[floorCustomBgKey] : BACKGROUND_THEMES.cozy;
+        const useBuiltInFloorArch = !floorCustomBgKey && activeFloor !== 'floor1';
         const splitY = height * 0.54;
 
-        // 1. NỀN PHÒNG / KHÔNG GIAN MỞ
-        if (bgTheme.isOpen) {
-            const skyGrad = ctx.createLinearGradient(0, 0, 0, splitY);
-            skyGrad.addColorStop(0, amb.isNight ? '#0f172a' : (amb.id === 'afternoon' ? '#fb923c' : bgTheme.sky1));
-            skyGrad.addColorStop(1, amb.isNight ? '#1e293b' : (amb.id === 'afternoon' ? '#fde68a' : bgTheme.sky2));
-            ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, width, splitY);
-            const groundGrad = ctx.createLinearGradient(0, splitY, 0, height);
-            groundGrad.addColorStop(0, amb.isNight ? '#1e293b' : (bgTheme.grass1 || bgTheme.deck1 || bgTheme.sand1));
-            groundGrad.addColorStop(1, amb.isNight ? '#0f172a' : (bgTheme.grass2 || bgTheme.deck2 || bgTheme.sand2));
-            ctx.fillStyle = groundGrad; ctx.fillRect(0, splitY, width, height - splitY);
-        } else {
-            const wallGrad = ctx.createLinearGradient(0, 0, 0, splitY);
-            wallGrad.addColorStop(0, bgTheme.wall1 || amb.wallTop);
-            wallGrad.addColorStop(1, bgTheme.wall2 || amb.wallBottom);
-            ctx.fillStyle = wallGrad; ctx.fillRect(0, 0, width, splitY);
-            ctx.fillStyle = amb.isNight ? '#2a1a14' : '#9c6644'; ctx.fillRect(0, splitY - 26, width, 26);
+        // 1. NỀN PHÒNG / KHÔNG GIAN ĐỘC LẬP CỦA TẦNG HIỆN TẠI
+        if (!useBuiltInFloorArch) {
+            if (bgTheme.isOpen) {
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, splitY);
+                skyGrad.addColorStop(0, amb.isNight ? '#0f172a' : (amb.id === 'afternoon' ? '#fb923c' : bgTheme.sky1));
+                skyGrad.addColorStop(1, amb.isNight ? '#1e293b' : (amb.id === 'afternoon' ? '#fde68a' : bgTheme.sky2));
+                ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, width, splitY);
+                const groundGrad = ctx.createLinearGradient(0, splitY, 0, height);
+                groundGrad.addColorStop(0, amb.isNight ? '#1e293b' : (bgTheme.grass1 || bgTheme.deck1 || bgTheme.sand1));
+                groundGrad.addColorStop(1, amb.isNight ? '#0f172a' : (bgTheme.grass2 || bgTheme.deck2 || bgTheme.sand2));
+                ctx.fillStyle = groundGrad; ctx.fillRect(0, splitY, width, height - splitY);
+            } else {
+                const wallGrad = ctx.createLinearGradient(0, 0, 0, splitY);
+                wallGrad.addColorStop(0, bgTheme.wall1 || amb.wallTop);
+                wallGrad.addColorStop(1, bgTheme.wall2 || amb.wallBottom);
+                ctx.fillStyle = wallGrad; ctx.fillRect(0, 0, width, splitY);
+                ctx.fillStyle = amb.isNight ? '#2a1a14' : '#9c6644'; ctx.fillRect(0, splitY - 26, width, 26);
 
-            const floorGrad = ctx.createLinearGradient(0, splitY, 0, height);
-            floorGrad.addColorStop(0, bgTheme.floor1 || amb.floorTop);
-            floorGrad.addColorStop(1, bgTheme.floor2 || amb.floorBottom);
-            ctx.fillStyle = floorGrad; ctx.fillRect(0, splitY, width, height - splitY);
-            ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.lineWidth = 1;
-            for (let py = splitY + 28; py < height; py += 34) { ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(width, py); ctx.stroke(); }
+                const floorGrad = ctx.createLinearGradient(0, splitY, 0, height);
+                floorGrad.addColorStop(0, bgTheme.floor1 || amb.floorTop);
+                floorGrad.addColorStop(1, bgTheme.floor2 || amb.floorBottom);
+                ctx.fillStyle = floorGrad; ctx.fillRect(0, splitY, width, height - splitY);
+                ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.lineWidth = 1;
+                for (let py = splitY + 28; py < height; py += 34) { ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(width, py); ctx.stroke(); }
 
-            // Cửa sổ chính
-            const winW = Math.min(220, width * 0.32), winH = Math.min(150, splitY * 0.48);
-            const winX = width * 0.47 - winW * 0.5, winY = splitY * 0.24;
-            const skyGrad = ctx.createLinearGradient(winX, winY, winX, winY + winH);
-            skyGrad.addColorStop(0, amb.skyTop); skyGrad.addColorStop(1, amb.skyBottom);
-            ctx.fillStyle = skyGrad; ctx.beginPath(); ctx.roundRect(winX, winY, winW, winH, 12); ctx.fill();
-            ctx.strokeStyle = amb.isNight ? '#3e2723' : '#7f4f24'; ctx.lineWidth = 6;
-            ctx.beginPath(); ctx.roundRect(winX, winY, winW, winH, 12); ctx.stroke();
+                // Cửa sổ chính (lệch nhẹ trái để nhường mảng tường rộng treo Khung Tranh!)
+                const winW = Math.min(200, width * 0.28), winH = Math.min(138, splitY * 0.44);
+                const winX = width * 0.36 - winW * 0.5, winY = splitY * 0.26;
+                const skyGrad = ctx.createLinearGradient(winX, winY, winX, winY + winH);
+                skyGrad.addColorStop(0, amb.skyTop); skyGrad.addColorStop(1, amb.skyBottom);
+                ctx.fillStyle = skyGrad; ctx.beginPath(); ctx.roundRect(winX, winY, winW, winH, 12); ctx.fill();
+                ctx.strokeStyle = amb.isNight ? '#3e2723' : '#7f4f24'; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.roundRect(winX, winY, winW, winH, 12); ctx.stroke();
+            }
+            drawDynamicSpaceOverlay(ctx, bgTheme.anim, width, height, splitY, time);
         }
 
-        drawDynamicSpaceOverlay(ctx, bgTheme.anim, width, height, splitY, time);
-
-        // 2. PHÂN KHU RÕ RÀNG (KHU PHA CHẾ • KHU PHỤC VỤ • KHU VUI CHƠI MÈO • GÓC VƯỜN MINI)
+        // 2. KIẾN TRÚC ĐỘC LẬP CHO KHU VƯỜN & CÁC TẦNG 2 -> 5 (KHI CHƯA GẮN PHÔNG NỀN SHOP RIÊNG)
         const expLv = viewSt.expansionLevel || 1;
         ctx.save();
-        // KHU VƯỜN NGOÀI TRỜI THỰC TẾ (KHI ĐANG XEM 'garden') HOẶC CÁC TẦNG 2 -> 5!
-        if (activeFloor === 'garden') {
+        if (useBuiltInFloorArch && activeFloor === 'garden') {
             // Bầu trời xanh nắng nhẹ + thảm cỏ vườn thật + lối đá + giàn hoa
             const skyG = ctx.createLinearGradient(0, 0, 0, splitY);
             skyG.addColorStop(0, '#38bdf8'); skyG.addColorStop(1, '#bae6fd');
@@ -2256,9 +2280,9 @@
             ctx.font = '16px sans-serif';
             ctx.fillText('🦋', width * 0.5 + Math.sin(time * 1.4) * 140, splitY - 20 + Math.cos(time * 2.5) * 14);
             ctx.fillText('🦋', width * 0.35 + Math.cos(time * 1.2) * 90, splitY + 40 + Math.sin(time * 2.2) * 16);
-        } else if (activeFloor !== 'floor1') {
+        } else if (useBuiltInFloorArch && activeFloor !== 'floor1') {
             const flColors = {
-                floor2: ['#312e81', '#1e1b4b', '#7c3aed', '#4c1d95'],
+                floor2: ['#312e81', '#1e1b4b', '#4338ca', '#312e81'],
                 floor3: ['#064e3b', '#022c22', '#047857', '#065f46'],
                 floor4: ['#7c2d12', '#431407', '#9a3412', '#7c2d12'],
                 floor5: ['#713f12', '#422006', '#a16207', '#713f12']
@@ -2266,20 +2290,28 @@
             const wG = ctx.createLinearGradient(0, 0, 0, splitY);
             wG.addColorStop(0, flColors[0]); wG.addColorStop(1, flColors[1]);
             ctx.fillStyle = wG; ctx.fillRect(0, 0, width, splitY);
+            // Len chân tường kiến trúc sang trọng cho từng tầng
+            ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(0, splitY - 20, width, 20);
             const fG = ctx.createLinearGradient(0, splitY, 0, height);
             fG.addColorStop(0, flColors[2]); fG.addColorStop(1, flColors[3]);
             ctx.fillStyle = fG; ctx.fillRect(0, splitY, width, height - splitY);
-            // Cửa kính panorama nhìn toàn cảnh thành phố
-            ctx.fillStyle = 'rgba(125, 211, 252, 0.25)'; ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)'; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.roundRect(width * 0.12, 118, width * 0.76, Math.max(85, splitY - 140), 14); ctx.fill(); ctx.stroke();
+            // Đường vân sàn gỗ/đá tinh tế
+            ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+            for (let py = splitY + 32; py < height; py += 38) { ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(width, py); ctx.stroke(); }
+            // Cửa kính panorama nhỏ gọn ở bên trái tường (nhường không gian tường rộng cho Khung Tranh!)
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.18)'; ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(width * 0.08, 120, Math.min(260, width * 0.28), Math.max(85, splitY - 155), 14); ctx.fill(); ctx.stroke();
         }
 
-        // Đường chia khu sàn tinh tế
+        // VẼ CÁC KHUNG TRANH TRÌNH CHIẾU ĐỘNG TRÊN TƯỜNG CỦA TẦNG HIỆN TẠI!
+        drawWallFrames(ctx, { width, height, splitY, time, viewSt, activeFloor, layoutEditMode, draggingWallFrameId: opts.draggingWallFrameId });
+
+        // Đường chia khu sàn tinh tế (chỉ hiện Khu Pha Chế cố định ở Tầng 1 & Vườn; Tầng 2-5 là không gian tự do!)
         ctx.strokeStyle = 'rgba(255, 237, 213, 0.22)'; ctx.lineWidth = 1.6; ctx.setLineDash([6, 6]);
-        // Khu Pha Chế (trái trên sàn)
-        ctx.strokeRect(14, splitY + 6, Math.max(120, width * 0.24), Math.max(70, height * 0.14));
-        // Khu Phục Vụ Khách (phải trên sàn)
-        ctx.strokeRect(width * 0.30, splitY + 6, width * 0.68 - 14, Math.max(75, height * 0.16));
+        if (activeFloor === 'floor1' || activeFloor === 'garden') {
+            ctx.strokeRect(14, splitY + 6, Math.max(120, width * 0.24), Math.max(70, height * 0.14));
+            ctx.strokeRect(width * 0.30, splitY + 6, width * 0.68 - 14, Math.max(75, height * 0.16));
+        }
         ctx.setLineDash([]);
 
         // Biển chỉ dẫn khu vực đẹp mắt
@@ -2290,15 +2322,19 @@
             ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'center'; ctx.fillText(txt, zx, zy + 3);
         };
         const floorTitleMap = {
-            floor1: `🪑 KHU PHỤC VỤ TẦNG 1 (Khu ${expLv}/9)`,
-            garden: '🌿 KHU VƯỜN NGOÀI TRỜI (Khách & Mèo Trên Bàn!)',
-            floor2: '🏢 TẦNG 2 — SẢNH PANORAMA',
+            floor1: `🪑 KHÔNG GIAN TẦNG 1 (Khu ${expLv}/9)`,
+            garden: '🌿 KHÔNG GIAN VƯỜN NGOÀI TRỜI',
+            floor2: '🏢 TẦNG 2 — KHÔNG GIAN ĐỘC LẬP',
             floor3: '🌴 TẦNG 3 — RỪNG MÈO NHIỆT ĐỚI',
             floor4: '🌇 TẦNG 4 — SKY LOUNGE HOÀNG HÔN',
             floor5: '👑 TẦNG 5 — PENTHOUSE ĐẾ VƯƠNG'
         };
-        drawZoneBadge(Math.max(76, width * 0.13), splitY + 18, activeFloor === 'garden' ? '🍹 QUẦY BAR VƯỜN' : '☕ KHU PHA CHẾ', 'rgba(120, 53, 15, 0.78)');
-        drawZoneBadge(width * 0.64, splitY + 18, floorTitleMap[activeFloor] || floorTitleMap.floor1, 'rgba(14, 116, 144, 0.78)');
+        if (activeFloor === 'floor1' || activeFloor === 'garden') {
+            drawZoneBadge(Math.max(76, width * 0.13), splitY + 18, activeFloor === 'garden' ? '🍹 QUẦY BAR VƯỜN' : '☕ KHU PHA CHẾ', 'rgba(120, 53, 15, 0.78)');
+            drawZoneBadge(width * 0.64, splitY + 18, floorTitleMap[activeFloor] || floorTitleMap.floor1, 'rgba(14, 116, 144, 0.78)');
+        } else {
+            drawZoneBadge(width * 0.50, splitY + 18, floorTitleMap[activeFloor] || '🏢 KHÔNG GIAN ĐỘC LẬP', 'rgba(14, 116, 144, 0.82)');
+        }
         drawZoneBadge(width * 0.50, height * 0.73 - Math.min(54, height * 0.095), activeFloor === 'garden' ? '🌼 THẢM CỎ VUI CHƠI MÈO' : '🐾 KHU VUI CHƠI MÈO', 'rgba(157, 23, 77, 0.68)');
         ctx.restore();
 
@@ -2926,7 +2962,229 @@
         }
     }
 
+    // ------------------------------------------
+    // 5. KHUNG TRANH TRÌNH CHIẾU ĐỘNG TRÊN TƯỜNG (NHIỀU KÍCH THƯỚC, 4 KIỂU KHUNG, 3 HIỆU ỨNG ĐỘNG)
+    // ------------------------------------------
+    const WALL_FRAME_SIZES = {
+        sm:   { id: 'sm',   label: 'Nhỏ (104×74)',       w: 104, h: 74  },
+        md:   { id: 'md',   label: 'Vừa (154×104)',      w: 154, h: 104 },
+        lg:   { id: 'lg',   label: 'Lớn (218×140)',      w: 218, h: 140 },
+        tall: { id: 'tall', label: 'Dọc Poster (104×146)', w: 104, h: 146 },
+        wide: { id: 'wide', label: 'Siêu Rộng LED (284×138)', w: 284, h: 138 }
+    };
+    const WALL_FRAME_STYLES = {
+        gold:    { id: 'gold',    label: '👑 Vàng Hoàng Gia',  b1: '#fde047', b2: '#b45309', mat: '#fef3c7' },
+        wood:    { id: 'wood',    label: '🪵 Gỗ Sồi Ấm',       b1: '#92400e', b2: '#451a03', mat: '#fffbeb' },
+        neon:    { id: 'neon',    label: '⚡ Neon LED Động',   b1: '#22d3ee', b2: '#ec4899', mat: '#090d16' },
+        minimal: { id: 'minimal', label: '🤍 Trắng Hiện Đại',  b1: '#f8fafc', b2: '#cbd5e1', mat: '#ffffff' }
+    };
+    const wallImgCache = new Map();
+
+    function getCachedWallImage(src) {
+        if (!src || typeof src !== 'string') return null;
+        let entry = wallImgCache.get(src);
+        if (!entry) {
+            const img = new Image();
+            entry = { img, loaded: false, failed: false };
+            img.onload = () => { entry.loaded = true; };
+            img.onerror = () => { entry.failed = true; };
+            img.src = src;
+            wallImgCache.set(src, entry);
+            if (wallImgCache.size > 160) {
+                const firstKey = wallImgCache.keys().next().value;
+                wallImgCache.delete(firstKey);
+            }
+        }
+        return (entry.loaded && !entry.failed && entry.img.naturalWidth > 0) ? entry.img : null;
+    }
+
+    function getWallFrameRect(frame, width, height, splitY) {
+        const sz = WALL_FRAME_SIZES[frame.size] || WALL_FRAME_SIZES.md;
+        // Tự co tỉ lệ nhẹ trên màn hình điện thoại hẹp để không bị tràn tường
+        const scale = Math.min(1, Math.max(0.58, width / 920));
+        const maxH = Math.max(64, splitY - 122);
+        let w = Math.round(sz.w * scale);
+        let h = Math.round(sz.h * scale);
+        if (h > maxH) {
+            const ratio = maxH / h;
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+        }
+        const cx = Math.max(w * 0.5 + 10, Math.min(width - w * 0.5 - 10, (frame.rx ?? 0.75) * width));
+        const minCy = 112 + h * 0.5;
+        const maxCy = Math.max(minCy, splitY - 26 - h * 0.5);
+        const cy = Math.max(minCy, Math.min(maxCy, (frame.ry ?? 0.28) * height));
+        return { x: cx - w * 0.5, y: cy - h * 0.5, w, h, cx, cy };
+    }
+
+    function drawCoverImage(ctx, img, x, y, w, h, zoomScale = 1, offsetX = 0) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        if (!iw || !ih) return;
+        const s = Math.max(w / iw, h / ih) * zoomScale;
+        const dw = iw * s, dh = ih * s;
+        const dx = x + (w - dw) * 0.5 + offsetX;
+        const dy = y + (h - dh) * 0.5;
+        ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function drawWallFrames(ctx, opts) {
+        const { width, height, splitY, time, viewSt, activeFloor, layoutEditMode, draggingWallFrameId } = opts;
+        const map = viewSt.wallFramesByFloor;
+        const frames = (map && Array.isArray(map[activeFloor])) ? map[activeFloor] : [];
+        if (!frames.length) return;
+
+        frames.forEach((fr) => {
+            const rect = getWallFrameRect(fr, width, height, splitY);
+            const st = WALL_FRAME_STYLES[fr.style] || WALL_FRAME_STYLES.gold;
+            const pad = Math.max(6, Math.round(Math.min(rect.w, rect.h) * 0.075));
+            const ix = rect.x + pad, iy = rect.y + pad;
+            const iw = Math.max(16, rect.w - pad * 2), ih = Math.max(16, rect.h - pad * 2);
+
+            ctx.save();
+            // Đèn rọi phòng tranh nhẹ phía trên khung (Gallery Spotlight)
+            const spotG = ctx.createRadialGradient(rect.cx, rect.y - 8, 4, rect.cx, rect.y + rect.h * 0.35, Math.max(rect.w, rect.h) * 0.72);
+            spotG.addColorStop(0, fr.style === 'neon' ? 'rgba(34,211,238,0.28)' : 'rgba(254,240,138,0.24)');
+            spotG.addColorStop(1, 'rgba(254,240,138,0)');
+            ctx.fillStyle = spotG;
+            ctx.fillRect(rect.x - 24, rect.y - 22, rect.w + 48, rect.h + 36);
+
+            // Bóng đổ khung lên tường
+            ctx.shadowColor = fr.style === 'neon'
+                ? (Math.sin(time * 3.2) > 0 ? 'rgba(34,211,238,0.75)' : 'rgba(236,72,153,0.75)')
+                : 'rgba(0,0,0,0.48)';
+            ctx.shadowBlur = fr.style === 'neon' ? 16 : 12;
+            ctx.shadowOffsetY = fr.style === 'neon' ? 0 : 6;
+
+            // Viền ngoài khung tranh
+            const frameG = ctx.createLinearGradient(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
+            if (fr.style === 'neon') {
+                const pulse = 0.5 + 0.5 * Math.sin(time * 2.5);
+                frameG.addColorStop(0, pulse > 0.5 ? '#22d3ee' : '#a855f7');
+                frameG.addColorStop(1, pulse > 0.5 ? '#ec4899' : '#22d3ee');
+            } else {
+                frameG.addColorStop(0, st.b1);
+                frameG.addColorStop(1, st.b2);
+            }
+            ctx.fillStyle = frameG;
+            ctx.beginPath(); ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8); ctx.fill();
+            ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+            // Lớp bo viền mat bên trong
+            ctx.fillStyle = st.mat;
+            ctx.beginPath(); ctx.roundRect(ix - 2, iy - 2, iw + 4, ih + 4, 4); ctx.fill();
+
+            // Vùng trình chiếu ảnh (clip chuẩn bên trong khung)
+            ctx.save();
+            ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 3); ctx.clip();
+
+            const photos = Array.isArray(fr.photos) ? fr.photos.filter((p) => typeof p === 'string' && p.length > 10) : [];
+            if (photos.length > 0) {
+                const period = Math.max(1.5, Number(fr.intervalSec) || 4);
+                const cycle = time / period;
+                const curIdx = Math.floor(cycle) % photos.length;
+                const nextIdx = (curIdx + 1) % photos.length;
+                const elapsedInSlide = (cycle - Math.floor(cycle)) * period;
+                const transDur = Math.min(0.75, period * 0.35);
+                const inTransition = photos.length > 1 && elapsedInSlide > (period - transDur);
+                const tFrac = inTransition ? Math.min(1, Math.max(0, (elapsedInSlide - (period - transDur)) / transDur)) : 0;
+                // Smoothstep easing
+                const ease = tFrac * tFrac * (3 - 2 * tFrac);
+                const transMode = fr.transition || 'fade';
+
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(ix, iy, iw, ih);
+
+                const curImg = getCachedWallImage(photos[curIdx]);
+                const nextImg = photos.length > 1 ? getCachedWallImage(photos[nextIdx]) : null;
+                // Ken Burns nhẹ cho cảm giác tranh sống động!
+                const kenBurns = 1.0 + (elapsedInSlide / period) * 0.065;
+
+                if (curImg) {
+                    if (transMode === 'slide' && inTransition && nextImg) {
+                        drawCoverImage(ctx, curImg, ix, iy, iw, ih, 1.02, -ease * iw);
+                        drawCoverImage(ctx, nextImg, ix, iy, iw, ih, 1.02, (1 - ease) * iw);
+                    } else if (transMode === 'zoom' && inTransition && nextImg) {
+                        ctx.globalAlpha = 1 - ease;
+                        drawCoverImage(ctx, curImg, ix, iy, iw, ih, 1.05 + ease * 0.14, 0);
+                        ctx.globalAlpha = ease;
+                        drawCoverImage(ctx, nextImg, ix, iy, iw, ih, 1.14 - ease * 0.12, 0);
+                        ctx.globalAlpha = 1;
+                    } else {
+                        drawCoverImage(ctx, curImg, ix, iy, iw, ih, kenBurns, 0);
+                        if (inTransition && nextImg) {
+                            ctx.globalAlpha = ease;
+                            drawCoverImage(ctx, nextImg, ix, iy, iw, ih, 1.0, 0);
+                            ctx.globalAlpha = 1;
+                        }
+                    }
+                } else {
+                    ctx.fillStyle = '#1e293b'; ctx.fillRect(ix, iy, iw, ih);
+                    ctx.fillStyle = '#fde68a'; ctx.font = 'bold 10px Quicksand, sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText('🔄 Đang tải ảnh...', rect.cx, rect.cy + 4);
+                }
+
+                // Thanh chấm chỉ thị slide động phía dưới ảnh khi có nhiều ảnh
+                if (photos.length > 1) {
+                    const dotCount = Math.min(8, photos.length);
+                    const dotSpacing = 8;
+                    const startX = rect.cx - ((dotCount - 1) * dotSpacing) * 0.5;
+                    const dotY = iy + ih - 7;
+                    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                    ctx.beginPath(); ctx.roundRect(startX - 7, dotY - 4.5, (dotCount - 1) * dotSpacing + 14, 9, 4.5); ctx.fill();
+                    for (let d = 0; d < dotCount; d++) {
+                        const activeDot = (curIdx % dotCount) === d;
+                        ctx.fillStyle = activeDot ? '#fde047' : 'rgba(255,255,255,0.45)';
+                        ctx.beginPath(); ctx.arc(startX + d * dotSpacing, dotY, activeDot ? 2.6 : 1.7, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+            } else {
+                // Khung trống mời gọi người dùng bấm tải nhiều ảnh trình chiếu!
+                const phG = ctx.createLinearGradient(ix, iy, ix + iw, iy + ih);
+                phG.addColorStop(0, '#1e1b4b'); phG.addColorStop(1, '#312e81');
+                ctx.fillStyle = phG; ctx.fillRect(ix, iy, iw, ih);
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.92)';
+                ctx.font = `${Math.max(14, Math.min(24, Math.round(ih * 0.28)))}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('🖼️', rect.cx, rect.cy - 2);
+                ctx.font = `800 ${Math.max(8, Math.min(10.5, Math.round(iw * 0.075)))}px Quicksand, sans-serif`;
+                ctx.fillText('Bấm tải ảnh chiếu', rect.cx, rect.cy + 16);
+            }
+            ctx.restore(); // end clip
+
+            // Bảng tên nhỏ gắn dưới khung (nếu có tiêu đề)
+            if (fr.title) {
+                const labelTxt = photos.length > 1 ? `${fr.title} (${photos.length} ảnh)` : fr.title;
+                ctx.font = '800 8.5px Quicksand, sans-serif';
+                const lw = Math.min(rect.w + 16, ctx.measureText(labelTxt).width + 12);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                ctx.beginPath(); ctx.roundRect(rect.cx - lw * 0.5, rect.y + rect.h + 3, lw, 14, 6); ctx.fill();
+                ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'center';
+                ctx.fillText(labelTxt, rect.cx, rect.y + rect.h + 12.5, lw - 6);
+            }
+
+            // Viền nổi bật khi bật chế độ 🛋️ Xếp Đồ để kéo khung tranh tự do trên tường!
+            if (layoutEditMode) {
+                const isDrag = draggingWallFrameId === fr.id;
+                ctx.strokeStyle = isDrag ? '#38bdf8' : '#fde047';
+                ctx.lineWidth = isDrag ? 3 : 2;
+                ctx.setLineDash([5, 4]);
+                ctx.strokeRect(rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8);
+                ctx.setLineDash([]);
+                ctx.fillStyle = isDrag ? '#0284c7' : '#d97706';
+                ctx.beginPath(); ctx.roundRect(rect.cx - 34, rect.y - 16, 68, 14, 6); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.font = '800 8.5px Quicksand, sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('✋ Kéo tranh', rect.cx, rect.y - 6);
+            }
+            ctx.restore();
+        });
+    }
+
     global.MB_RENDERER = {
+        WALL_FRAME_SIZES,
+        WALL_FRAME_STYLES,
+        getWallFrameRect,
+        drawWallFrames,
         drawCatSprite,
         drawCafeRoom,
         drawCustomers,
@@ -8126,8 +8384,18 @@
             expToNext: 100,
             ambientIdx: 0,
             activeBg: 'cozy',
+            bgByFloor: { floor1: 'cozy', garden: '', floor2: '', floor3: '', floor4: '', floor5: '' },
             activeFloor: 'floor1',
             unlockedFloors: ['floor1'],
+            wallFramesByFloor: {
+                floor1: [
+                    { id: 'wf_default_1', title: 'Triển Lãm Mèo', rx: 0.77, ry: 0.27, size: 'md', style: 'gold', intervalSec: 4, transition: 'fade', photos: [] }
+                ],
+                garden: [], floor2: [], floor3: [], floor4: [], floor5: []
+            },
+            furniturePosByFloor: {
+                floor1: JSON.parse(JSON.stringify(D().DEFAULT_FURNITURE))
+            },
             weatherId: 'sunny',
             seasonId: 'normal',
             expansionLevel: 1,
@@ -8198,17 +8466,84 @@
     let showAllCats = true; // Mặc định hiển thị TẤT CẢ mèo mượt 60FPS nhờ Offscreen Sprite Cache!
     let layoutEditMode = false;
     let draggingFurnitureKey = null;
+    let draggingWallFrameId = null;
     let laserPos = null;
     let wheelSpinAngle = 0;
 
     // Live events (cho 10 Thử Thách)
     let activeEvents = { rushLeft: 0, stormLeft: 0, noStaffLeft: 0, tipRainLeft: 0, rushCombo: 1, rushServed: 0 };
 
-    // Runtime canvas objects
+    // Runtime canvas objects (Mỗi tầng có danh sách khách độc lập — chuyển tầng KHÔNG bị mất khách tầng kia!)
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas ? canvas.getContext('2d') : null;
     let cw = window.innerWidth, ch = window.innerHeight;
-    let customers = [];
+    const FLOOR_LABEL_MAP = {
+        floor1: '🏠 Tầng 1',
+        garden: '🌿 Vườn Ngoài Trời',
+        floor2: '2️⃣ Tầng 2',
+        floor3: '3️⃣ Tầng 3',
+        floor4: '4️⃣ Tầng 4',
+        floor5: '👑 Tầng 5'
+    };
+    const customersByFloor = { floor1: [], garden: [], floor2: [], floor3: [], floor4: [], floor5: [] };
+    let customers = customersByFloor.floor1;
+
+    function getFloorCustomers(fl = null) {
+        const key = fl || gameState.activeFloor || 'floor1';
+        if (!customersByFloor[key]) customersByFloor[key] = [];
+        return customersByFloor[key];
+    }
+
+    function ensureFloorStructures(st) {
+        if (!st) return;
+        const floors = ['floor1', 'garden', 'floor2', 'floor3', 'floor4', 'floor5'];
+        if (!st.bgByFloor || typeof st.bgByFloor !== 'object') {
+            st.bgByFloor = { floor1: st.activeBg || 'cozy', garden: '', floor2: '', floor3: '', floor4: '', floor5: '' };
+        }
+        if (!st.bgByFloor.floor1) st.bgByFloor.floor1 = st.activeBg || 'cozy';
+        if (!st.placedByFloor || typeof st.placedByFloor !== 'object') {
+            st.placedByFloor = { floor1: Array.isArray(st.placedItems) ? [...st.placedItems] : [...(st.ownedToys || []), ...(st.ownedGear || [])], garden: [], floor2: [], floor3: [], floor4: [], floor5: [] };
+        }
+        if (!st.furniturePosByFloor || typeof st.furniturePosByFloor !== 'object') {
+            st.furniturePosByFloor = { floor1: JSON.parse(JSON.stringify(st.furniturePos || D().DEFAULT_FURNITURE)) };
+        }
+        if (!st.wallFramesByFloor || typeof st.wallFramesByFloor !== 'object') {
+            st.wallFramesByFloor = {
+                floor1: [{ id: 'wf_default_1', title: 'Triển Lãm Mèo', rx: 0.77, ry: 0.27, size: 'md', style: 'gold', intervalSec: 4, transition: 'fade', photos: [] }],
+                garden: [], floor2: [], floor3: [], floor4: [], floor5: []
+            };
+        }
+        floors.forEach((f) => {
+            if (!Array.isArray(st.placedByFloor[f])) st.placedByFloor[f] = [];
+            if (!Array.isArray(st.wallFramesByFloor[f])) st.wallFramesByFloor[f] = [];
+        });
+    }
+
+    function buildCompactWallFramesForCloud(wfMap) {
+        const out = {};
+        if (!wfMap || typeof wfMap !== 'object') return out;
+        let totalChars = 0;
+        const MAX_CLOUD_CHARS = 260000;
+        Object.keys(wfMap).forEach((fl) => {
+            const arr = Array.isArray(wfMap[fl]) ? wfMap[fl].slice(0, 8) : [];
+            out[fl] = arr.map((fr) => {
+                const keptPhotos = [];
+                (fr.photos || []).slice(0, 8).forEach((p) => {
+                    if (typeof p === 'string' && p.length < 95000 && (totalChars + p.length) < MAX_CLOUD_CHARS) {
+                        keptPhotos.push(p);
+                        totalChars += p.length;
+                    }
+                });
+                return {
+                    id: fr.id, title: fr.title || '', rx: fr.rx ?? 0.75, ry: fr.ry ?? 0.27,
+                    size: fr.size || 'md', style: fr.style || 'gold',
+                    intervalSec: fr.intervalSec || 4, transition: fr.transition || 'fade',
+                    photos: keptPhotos
+                };
+            });
+        });
+        return out;
+    }
     let staffActors = [];
     let particles = [];
     let floatTexts = [];
@@ -8376,6 +8711,7 @@
             happiness: clamp(raw.happiness ?? 92, 0, 100),
             health: clamp(raw.health ?? 100, 0, 100),
             isSick: !!raw.isSick,
+            floor: raw.floor || 'floor1',
             bonusHp: raw.bonusHp || 0,
             bonusAtk: raw.bonusAtk || 0,
             x: rand(cw * 0.16, cw * 0.84),
@@ -8400,6 +8736,7 @@
             collar: c.collar, pattern: c.pattern, earType: c.earType || 'normal', shortLegs: !!c.shortLegs,
             hunger: Math.round(c.hunger), hygiene: Math.round(c.hygiene), happiness: Math.round(c.happiness),
             health: Math.round(c.health ?? 100), isSick: !!c.isSick,
+            floor: c.floor || 'floor1',
             bonusHp: c.bonusHp || 0, bonusAtk: c.bonusAtk || 0
         };
     }
@@ -8443,7 +8780,8 @@
             breedId: cfg.id, name: customName || cfg.name, rarity: cfg.rarity || 'common', tier: 1,
             fur: cfg.fur, secondary: cfg.secondary, patchDark: cfg.patchDark, belly: cfg.belly,
             collar: D().COLLAR_COLORS[Math.floor(Math.random() * D().COLLAR_COLORS.length)] || '#ef4444',
-            pattern: cfg.pattern, earType: cfg.earType, shortLegs: cfg.shortLegs
+            pattern: cfg.pattern, earType: cfg.earType, shortLegs: cfg.shortLegs,
+            floor: gameState.activeFloor || 'floor1'
         });
         myCats.push(c);
         selectedCatId = c.id;
@@ -8454,7 +8792,7 @@
     }
 
     function spawnCustomCat(data) {
-        const c = hydrateCatRuntime(data);
+        const c = hydrateCatRuntime({ ...data, floor: data.floor || gameState.activeFloor || 'floor1' });
         myCats.push(c);
         selectedCatId = c.id;
         recordBreed(c.breedId);
@@ -9050,6 +9388,8 @@
                 saveGiftInboxMap(pMap);
             }
         }
+        ensureFloorStructures(gameState);
+        customers = getFloorCustomers(gameState.activeFloor || 'floor1');
         lastObservedCoins = Math.floor(gameState.coins || 0);
         return true;
         } catch (_) { return false; }
@@ -9858,7 +10198,8 @@
                     likes: gameState.likes || 1,
                     ambientIdx: gameState.ambientIdx || 0,
                     activeBg: gameState.activeBg || 'cozy',
-                    activeFloor: gameState.activeFloor || 1,
+                    bgByFloor: gameState.bgByFloor || { floor1: gameState.activeBg || 'cozy' },
+                    activeFloor: gameState.activeFloor || 'floor1',
                     expansionLevel: gameState.expansionLevel || 1,
                     provinceId: gameState.provinceId || 'vn_hanoi',
                     lat: gameState.lat || 21.0285,
@@ -9867,11 +10208,14 @@
                     ownedToys: (gameState.ownedToys || []).slice(0, 30),
                     ownedGear: (gameState.ownedGear || []).slice(0, 30),
                     placedItems: (gameState.placedItems || []).slice(0, 36),
+                    placedByFloor: gameState.placedByFloor || { floor1: (gameState.placedItems || []).slice(0, 36) },
                     ownedSpaces: (gameState.ownedSpaces || []).slice(0, 30),
                     ownedStaff: (gameState.ownedStaff || []).slice(0, 25),
                     ownedTraps: gameState.ownedTraps || [],
                     ownedPets: gameState.ownedPets || [],
                     furniturePos: gameState.furniturePos || D().DEFAULT_FURNITURE,
+                    furniturePosByFloor: gameState.furniturePosByFloor || { floor1: gameState.furniturePos || D().DEFAULT_FURNITURE },
+                    wallFramesByFloor: buildCompactWallFramesForCloud(gameState.wallFramesByFloor),
                     cats: myCats.slice(0, 12).map(serializeCat),
                     catsCount: myCats.length,
                     updatedAt: Date.now()
@@ -10164,14 +10508,20 @@
     // ------------------------------------------
     function getFurniturePos(key) {
         const viewSt = isVisiting && visitedCafe ? visitedCafe : gameState;
-        const pos = (viewSt.furniturePos && viewSt.furniturePos[key]) || D().DEFAULT_FURNITURE[key] || { rx: 0.5, ry: 0.65 };
+        const fl = viewSt.activeFloor || 'floor1';
+        const flPosMap = (viewSt.furniturePosByFloor && viewSt.furniturePosByFloor[fl])
+            || (fl === 'floor1' ? viewSt.furniturePos : null);
+        const pos = (flPosMap && flPosMap[key]) || D().DEFAULT_FURNITURE[key] || { rx: 0.5, ry: 0.65 };
         return { x: pos.rx * cw, y: pos.ry * ch };
     }
 
     function getOwnedMovableFurnitureKeys(st) {
-        const keys = ['bar'];
-        const placed = st.placedItems || [...(st.ownedToys || []), ...(st.ownedGear || [])];
-        if (placed.includes('toy_tower')) keys.push('tower');
+        const fl = st.activeFloor || 'floor1';
+        const keys = fl === 'floor1' ? ['bar', 'tree'] : [];
+        const placed = (st.placedByFloor && Array.isArray(st.placedByFloor[fl]))
+            ? st.placedByFloor[fl]
+            : (fl === 'floor1' ? (st.placedItems || [...(st.ownedToys || []), ...(st.ownedGear || [])]) : []);
+        if (placed.includes('toy_tower') && !keys.includes('tree')) keys.push('tree');
         if (placed.includes('toy_wheel')) keys.push('wheel');
         if (placed.includes('toy_box')) keys.push('box');
         if (placed.includes('gear_fountain')) keys.push('fountain');
@@ -10210,6 +10560,8 @@
 
     function spawnCustomer() {
         if (isVisiting) return;
+        const curFl = gameState.activeFloor || 'floor1';
+        customers = getFloorCustomers(curFl);
         const seats = getCustomerSeats();
         const usedIdx = new Set(customers.filter((c) => c.state !== 'leaving').map((c) => c.seatIdx));
         const freeIdx = seats.findIndex((_, i) => !usedIdx.has(i));
@@ -10218,11 +10570,13 @@
         const isBillionaire = (gameState.starRating || 4.6) >= 4.8 && Math.random() < 0.25;
         const drink = D().DRINK_MENU[Math.floor(Math.random() * D().DRINK_MENU.length)];
         const seat = seats[freeIdx];
-        const healthyCats = myCats.filter((c) => !c.isSick);
-        const holdingCat = (gameState.activeFloor === 'garden' && healthyCats.length && Math.random() < 0.7)
+        const floorCats = myCats.filter((c) => !c.isSick && (c.floor || 'floor1') === curFl);
+        const healthyCats = floorCats.length ? floorCats : myCats.filter((c) => !c.isSick);
+        const holdingCat = (curFl === 'garden' && healthyCats.length && Math.random() < 0.7)
             ? healthyCats[Math.floor(Math.random() * healthyCats.length)] : null;
         customers.push({
             id: 'cust_' + Date.now() + '_' + freeIdx,
+            floor: curFl,
             seatIdx: freeIdx,
             state: 'entering',
             x: 18, y: ch * 0.72,
@@ -10273,33 +10627,39 @@
     }
 
     function updateCustomersSimulation(dt) {
-        for (let i = customers.length - 1; i >= 0; i--) {
-            const c = customers[i];
-            if (c.state === 'entering') {
-                const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
-                if (d > 6) {
-                    c.x += (dx / d) * 95 * dt; c.y += (dy / d) * 95 * dt;
-                    c.walkPhase = (c.walkPhase || 0) + dt * 11;
-                } else {
-                    c.x = c.tx; c.y = c.ty; c.state = 'seated';
-                    renderOrdersUI();
-                }
-            } else if (c.state === 'drinking') {
-                c.drinkTimer -= dt;
-                if (c.drinkTimer <= 0) {
-                    c.state = 'leaving';
-                    c.tx = -24; c.ty = ch * 0.74;
-                }
-            } else if (c.state === 'leaving') {
-                const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
-                if (d > 8) {
-                    c.x += (dx / d) * 98 * dt; c.y += (dy / d) * 98 * dt;
-                    c.walkPhase = (c.walkPhase || 0) + dt * 11;
-                } else {
-                    customers.splice(i, 1);
+        const curFl = gameState.activeFloor || 'floor1';
+        customers = getFloorCustomers(curFl);
+        Object.keys(customersByFloor).forEach((flKey) => {
+            const arr = customersByFloor[flKey];
+            if (!Array.isArray(arr) || !arr.length) return;
+            for (let i = arr.length - 1; i >= 0; i--) {
+                const c = arr[i];
+                if (c.state === 'entering') {
+                    const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
+                    if (d > 6) {
+                        c.x += (dx / d) * 95 * dt; c.y += (dy / d) * 95 * dt;
+                        c.walkPhase = (c.walkPhase || 0) + dt * 11;
+                    } else {
+                        c.x = c.tx; c.y = c.ty; c.state = 'seated';
+                        if (flKey === curFl) renderOrdersUI();
+                    }
+                } else if (c.state === 'drinking') {
+                    c.drinkTimer -= dt;
+                    if (c.drinkTimer <= 0) {
+                        c.state = 'leaving';
+                        c.tx = -24; c.ty = ch * 0.74;
+                    }
+                } else if (c.state === 'leaving') {
+                    const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
+                    if (d > 8) {
+                        c.x += (dx / d) * 98 * dt; c.y += (dy / d) * 98 * dt;
+                        c.walkPhase = (c.walkPhase || 0) + dt * 11;
+                    } else {
+                        arr.splice(i, 1);
+                    }
                 }
             }
-        }
+        });
     }
 
     function renderOrdersUI() {
@@ -10608,9 +10968,10 @@
 
         if (ctx && R()) {
             const viewSt = isVisiting && visitedCafe ? visitedCafe : gameState;
+            const curFl = viewSt.activeFloor || 'floor1';
             R().drawCafeRoom(ctx, {
                 width: cw, height: ch, time, viewSt, wheelSpinAngle,
-                layoutEditMode, draggingFurnitureKey, laserPos,
+                layoutEditMode, draggingFurnitureKey, draggingWallFrameId, laserPos,
                 toyYarnObj, toyMouseObj, getFurniturePos, getCustomerSeats,
                 getOwnedMovableFurnitureKeys,
                 weatherId: viewSt.weatherId || 'sunny',
@@ -10618,16 +10979,17 @@
                 liveVisitors: isVisiting ? [] : liveVisitors
             });
 
-            // Vẽ khách hàng có hoạt ảnh đi vào -> ngồi uống -> đi ra!
+            // Vẽ khách hàng ĐỘC LẬP của tầng hiện tại!
             if (!isVisiting && R().drawCustomers) {
-                R().drawCustomers(ctx, customers, time);
+                R().drawCustomers(ctx, getFloorCustomers(curFl), time);
             }
 
             // Vẽ NHÂN VIÊN đi lại pha chế, bưng khay giao nước & bảo vệ!
             if (R().drawStaffActors) R().drawStaffActors(ctx, staffActors, time);
 
-            // Vẽ TẤT CẢ Mèo (sắp xếp theo Y, dùng Offscreen Sprite Cache -> 60 FPS kể cả 100+ mèo!)
-            const activeCats = isVisiting && visitedCafe ? (visitedCafe._rtCats || []) : myCats;
+            // Vẽ TẤT CẢ Mèo thuộc KHÔNG GIAN TẦNG HIỆN TẠI (mỗi tầng có đàn mèo độc lập!)
+            const allCatsSrc = isVisiting && visitedCafe ? (visitedCafe._rtCats || []) : myCats;
+            const activeCats = allCatsSrc.filter((c) => (c.floor || 'floor1') === curFl);
             const listToDraw = showAllCats ? activeCats : activeCats.slice(0, 18);
             const sorted = [...listToDraw].sort((a, b) => a.y - b.y);
             const catScale = listToDraw.length > 35 ? 0.72 : (listToDraw.length > 18 ? 0.84 : 0.96);
@@ -10658,13 +11020,30 @@
     // ------------------------------------------
     // 8. CANVAS POINTER INTERACTIONS (CARE, LASER, FURNITURE DRAG)
     // ------------------------------------------
+    function hitTestWallFrameAt(mx, my, st) {
+        if (!R() || !R().getWallFrameRect) return null;
+        const fl = st.activeFloor || 'floor1';
+        const frames = (st.wallFramesByFloor && Array.isArray(st.wallFramesByFloor[fl])) ? st.wallFramesByFloor[fl] : [];
+        const splitY = ch * 0.54;
+        for (let i = frames.length - 1; i >= 0; i--) {
+            const fr = frames[i];
+            const r = R().getWallFrameRect(fr, cw, ch, splitY);
+            if (mx >= r.x - 6 && mx <= r.x + r.w + 6 && my >= r.y - 6 && my <= r.y + r.h + 6) return fr;
+        }
+        return null;
+    }
+
     function bindCanvasEvents() {
         if (!canvas) return;
         canvas.addEventListener('pointerdown', (e) => {
             const rect = canvas.getBoundingClientRect();
             const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            const curFl = (isVisiting && visitedCafe ? visitedCafe.activeFloor : gameState.activeFloor) || 'floor1';
 
             if (layoutEditMode && !isVisiting) {
+                // Ưu tiên kéo Khung Tranh Tường nếu bấm trúng khung!
+                const hitFrame = hitTestWallFrameAt(mx, my, gameState);
+                if (hitFrame) { draggingWallFrameId = hitFrame.id; return; }
                 const keys = getOwnedMovableFurnitureKeys(gameState);
                 for (const k of keys) {
                     const p = getFurniturePos(k);
@@ -10674,18 +11053,36 @@
             }
             if (activeTool === 'laser') { laserPos = { x: mx, y: my }; return; }
             if (activeTool === 'call') {
-                myCats.forEach((c) => { c.tx = mx + rand(-40, 40); c.ty = clamp(my + rand(-25, 25), ch * 0.56, ch - 72); });
+                myCats.filter((c) => (c.floor || 'floor1') === curFl).forEach((c) => { c.tx = mx + rand(-40, 40); c.ty = clamp(my + rand(-25, 25), ch * 0.56, ch - 72); });
                 spawnBurst(mx, my, '📣', 5); playTone(620, 0.12, 'triangle', 0.05, 820); return;
             }
 
-            // Bấm trúng khách để phục vụ
+            // Bấm trực tiếp vào Khung Tranh trên tường -> mở chỉnh sửa / tải nhiều ảnh trình chiếu (hoặc phóng to khi đang thăm quán!)
+            const viewSt = isVisiting && visitedCafe ? visitedCafe : gameState;
+            const clickedFrame = hitTestWallFrameAt(mx, my, viewSt);
+            if (clickedFrame) {
+                if (isVisiting) {
+                    const photos = Array.isArray(clickedFrame.photos) ? clickedFrame.photos : [];
+                    if (photos.length && global.MB_SOCIAL?.openImageLightbox) {
+                        const period = Math.max(1.5, Number(clickedFrame.intervalSec) || 4);
+                        const idx = Math.floor((performance.now() * 0.001) / period) % photos.length;
+                        global.MB_SOCIAL.openImageLightbox(photos[idx]);
+                    }
+                } else {
+                    openWallFramesModal(clickedFrame.id);
+                }
+                return;
+            }
+
+            // Bấm trúng khách thuộc tầng hiện tại để phục vụ
             if (!isVisiting) {
-                const hitCust = customers.find((c) => Math.hypot(c.x - mx, (c.y - 25) - my) < 34);
+                const flCusts = getFloorCustomers(curFl);
+                const hitCust = flCusts.find((c) => Math.hypot(c.x - mx, (c.y - 25) - my) < 34);
                 if (hitCust) { serveCustomer(hitCust.id, false); return; }
             }
 
-            // Bấm trúng mèo -> KÊU "MEOW MEOW MEOW" + Chăm sóc!
-            const activeCats = isVisiting && visitedCafe ? (visitedCafe._rtCats || []) : myCats;
+            // Bấm trúng mèo thuộc tầng hiện tại -> KÊU "MEOW MEOW MEOW" + Chăm sóc!
+            const activeCats = (isVisiting && visitedCafe ? (visitedCafe._rtCats || []) : myCats).filter((c) => (c.floor || 'floor1') === curFl);
             const hitCat = activeCats.find((c) => Math.hypot(c.x - mx, (c.y - 18) - my) < 38);
             if (hitCat) {
                 selectedCatId = hitCat.id;
@@ -10729,19 +11126,37 @@
         canvas.addEventListener('pointermove', (e) => {
             const rect = canvas.getBoundingClientRect();
             const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            if (draggingWallFrameId) {
+                ensureFloorStructures(gameState);
+                const fl = gameState.activeFloor || 'floor1';
+                const fr = (gameState.wallFramesByFloor[fl] || []).find((x) => x.id === draggingWallFrameId);
+                if (fr) {
+                    fr.rx = clamp(mx / cw, 0.08, 0.92);
+                    fr.ry = clamp(my / ch, 0.14, 0.44);
+                }
+                return;
+            }
             if (draggingFurnitureKey) {
-                if (!gameState.furniturePos) gameState.furniturePos = JSON.parse(JSON.stringify(D().DEFAULT_FURNITURE));
-                gameState.furniturePos[draggingFurnitureKey] = {
+                ensureFloorStructures(gameState);
+                const fl = gameState.activeFloor || 'floor1';
+                if (!gameState.furniturePosByFloor[fl]) gameState.furniturePosByFloor[fl] = JSON.parse(JSON.stringify(D().DEFAULT_FURNITURE));
+                const nextPos = {
                     rx: clamp(mx / cw, 0.08, 0.92),
                     ry: clamp(my / ch, 0.48, 0.88)
                 };
+                gameState.furniturePosByFloor[fl][draggingFurnitureKey] = nextPos;
+                if (fl === 'floor1') {
+                    if (!gameState.furniturePos) gameState.furniturePos = JSON.parse(JSON.stringify(D().DEFAULT_FURNITURE));
+                    gameState.furniturePos[draggingFurnitureKey] = nextPos;
+                }
                 return;
             }
             if (activeTool === 'laser' && e.buttons > 0) laserPos = { x: mx, y: my };
         });
 
         window.addEventListener('pointerup', () => {
-            if (draggingFurnitureKey) { draggingFurnitureKey = null; saveGameOnline(true); showToast('🛋️ Đã lưu vị trí nội thất!'); }
+            if (draggingWallFrameId) { draggingWallFrameId = null; saveGameOnline(true); showToast('🖼️ Đã lưu vị trí khung tranh trên tường!'); }
+            if (draggingFurnitureKey) { draggingFurnitureKey = null; saveGameOnline(true); showToast('🛋️ Đã lưu vị trí nội thất cho tầng này!'); }
             if (activeTool === 'laser') laserPos = null;
         });
     }
@@ -11243,7 +11658,9 @@
                 : activeShopTab === 'spaces' ? (gameState.ownedSpaces || []).includes(item.id)
                 : false;
             const isBg = activeShopTab === 'spaces' && item.bgKey;
-            const isApplied = isBg && gameState.activeBg === item.bgKey;
+            const curFl = gameState.activeFloor || 'floor1';
+            const curFlBg = (gameState.bgByFloor && gameState.bgByFloor[curFl]) ? gameState.bgByFloor[curFl] : (curFl === 'floor1' ? (gameState.activeBg || 'cozy') : '');
+            const isApplied = isBg && curFlBg === item.bgKey;
             const isPur = item.currency === 'purple';
             const displayName = (activeShopTab === 'staff' && gameState.staffNames && gameState.staffNames[item.id]) ? gameState.staffNames[item.id] : item.name;
 
@@ -11272,8 +11689,11 @@
 
         grid.querySelectorAll('[data-buy-item]').forEach((b) => b.addEventListener('click', () => buyShopItem(activeShopTab, b.dataset.buyItem)));
         grid.querySelectorAll('[data-apply-bg]').forEach((b) => b.addEventListener('click', () => {
-            gameState.activeBg = b.dataset.applyBg;
-            showToast('🎨 Đã đổi không gian quán mới!');
+            ensureFloorStructures(gameState);
+            const curFl = gameState.activeFloor || 'floor1';
+            gameState.bgByFloor[curFl] = b.dataset.applyBg;
+            if (curFl === 'floor1') gameState.activeBg = b.dataset.applyBg;
+            showToast(`🎨 Đã áp dụng không gian riêng cho ${FLOOR_LABEL_MAP[curFl] || curFl}!`);
             saveGameOnline(true); renderShopModal();
         }));
         grid.querySelectorAll('[data-rename-staff]').forEach((b) => b.addEventListener('click', () => {
@@ -11880,8 +12300,10 @@
 
     function updateStatusCard() {
         const card = document.getElementById('catStatusCard');
-        const activeCats = isVisiting && visitedCafe ? (visitedCafe._rtCats || []) : myCats;
-        const cat = activeCats.find((c) => c.id === selectedCatId) || activeCats[0];
+        const curFl = (isVisiting && visitedCafe ? visitedCafe.activeFloor : gameState.activeFloor) || 'floor1';
+        const allCatsSrc = isVisiting && visitedCafe ? (visitedCafe._rtCats || []) : myCats;
+        const floorCats = allCatsSrc.filter((c) => (c.floor || 'floor1') === curFl);
+        const cat = floorCats.find((c) => c.id === selectedCatId) || floorCats[0] || allCatsSrc.find((c) => c.id === selectedCatId) || allCatsSrc[0];
         if (!card || !cat) { card?.classList.add('hidden'); return; }
         card.classList.remove('hidden');
         const st = calcCatStats(cat);
@@ -11893,11 +12315,37 @@
         const bh = document.getElementById('barHealth');
         if (bh) bh.style.width = `${clamp(cat.health ?? 100, 0, 100)}%`;
         document.getElementById('statusCatSickBadge')?.classList.toggle('hidden', !cat.isSick);
+
+        // Nút đổi tầng độc lập cho từng bé mèo ngay trên thẻ trạng thái!
+        const flWrap = document.getElementById('statusCatFloorWrap');
+        const flSel = document.getElementById('statusCatFloorSel');
+        const unlocked = gameState.unlockedFloors || ['floor1'];
+        const availFloors = ['floor1', 'garden', 'floor2', 'floor3', 'floor4', 'floor5'].filter((f) => f === 'floor1' || unlocked.includes(f) || isAdmin());
+        if (flWrap && flSel) {
+            const showSel = !isVisiting && availFloors.length > 1;
+            flWrap.classList.toggle('hidden', !showSel);
+            if (showSel) {
+                const catFl = cat.floor || 'floor1';
+                flSel.innerHTML = availFloors.map((f) => `<option value="${f}" ${f === catFl ? 'selected' : ''}>${FLOOR_LABEL_MAP[f] || f}</option>`).join('');
+                flSel.dataset.catId = cat.id;
+            }
+        }
     }
 
     // ------------------------------------------
-    // 12B. CHUYỂN TẦNG & MỞ KHU (LV.5-40, VƯỜN, TẦNG 2-5), BỆNH VIỆN MÈO, HOTEL MÈO & ĐỔI TÊN
+    // 12B. CHUYỂN TẦNG ĐỘC LẬP, KHUNG TRANH TƯỜNG TRÌNH CHIẾU ĐỘNG, BỆNH VIỆN & HOTEL MÈO
     // ------------------------------------------
+    function switchToIndependentFloor(targetFl, silent = false) {
+        ensureFloorStructures(gameState);
+        gameState.activeFloor = targetFl;
+        customers = getFloorCustomers(targetFl);
+        renderFloorSwitcherBar();
+        renderOrdersUI();
+        updateStatusCard();
+        saveLocal();
+        if (!silent) showToast(`🏢 Đã vào không gian độc lập ${FLOOR_LABEL_MAP[targetFl] || targetFl}!`);
+    }
+
     function renderFloorSwitcherBar() {
         const bar = document.getElementById('floorSwitcherBar');
         if (!bar) return;
@@ -11912,14 +12360,226 @@
             { id: 'floor5', label: '👑 T5' }
         ].filter((f) => f.id === 'floor1' || unlocked.includes(f.id) || isAdmin());
         bar.classList.toggle('hidden', floors.length <= 1);
-        bar.innerHTML = floors.map((f) => `<button type="button" data-sw-floor="${f.id}" class="btn-press px-2 py-1 rounded-xl text-[10px] font-extrabold ${cur === f.id ? 'bg-amber-400 text-amber-950' : 'bg-white/10 text-amber-100 hover:bg-white/20'}">${f.label}</button>`).join('');
+        bar.innerHTML = floors.map((f) => {
+            const cCount = myCats.filter((c) => (c.floor || 'floor1') === f.id).length;
+            const badge = cCount > 0 ? ` <span class="opacity-80">(${cCount}🐱)</span>` : '';
+            return `<button type="button" data-sw-floor="${f.id}" class="btn-press px-2 py-1 rounded-xl text-[10px] font-extrabold ${cur === f.id ? 'bg-amber-400 text-amber-950' : 'bg-white/10 text-amber-100 hover:bg-white/20'}">${f.label}${badge}</button>`;
+        }).join('');
         bar.querySelectorAll('[data-sw-floor]').forEach((b) => b.addEventListener('click', () => {
-            gameState.activeFloor = b.dataset.swFloor;
-            customers = [];
-            showToast(`🏢 Đã chuyển sang ${b.textContent}!`);
-            renderFloorSwitcherBar();
-            saveLocal();
+            switchToIndependentFloor(b.dataset.swFloor, false);
         }));
+    }
+
+    // QUẢN LÝ KHUNG TRANH TƯỜNG TRÌNH CHIẾU ĐỘNG (NHIỀU KÍCH THƯỚC, ĐỘC LẬP TỪNG TẦNG)
+    function openWallFramesModal(focusFrameId = '') {
+        if (isVisiting) { showToast('Hãy về quán của bạn để trang trí khung tranh tường! 🏠'); return; }
+        ensureFloorStructures(gameState);
+        const modal = document.getElementById('wallFramesModal');
+        const body = document.getElementById('wallFramesModalBody');
+        const sub = document.getElementById('wallFramesFloorSub');
+        if (!modal || !body) return;
+        const curFl = gameState.activeFloor || 'floor1';
+        const flLabel = FLOOR_LABEL_MAP[curFl] || curFl;
+        const frames = gameState.wallFramesByFloor[curFl] || [];
+        const sizeEntries = Object.values((R() && R().WALL_FRAME_SIZES) || {
+            sm: { id: 'sm', label: 'Nhỏ (104×74)' },
+            md: { id: 'md', label: 'Vừa (154×104)' },
+            lg: { id: 'lg', label: 'Lớn (218×140)' },
+            tall: { id: 'tall', label: 'Dọc Poster (104×146)' },
+            wide: { id: 'wide', label: 'Siêu Rộng LED (284×138)' }
+        });
+        const styleEntries = Object.values((R() && R().WALL_FRAME_STYLES) || {
+            gold: { id: 'gold', label: '👑 Vàng Hoàng Gia' },
+            wood: { id: 'wood', label: '🪵 Gỗ Sồi Ấm' },
+            neon: { id: 'neon', label: '⚡ Neon LED Động' },
+            minimal: { id: 'minimal', label: '🤍 Trắng Hiện Đại' }
+        });
+        if (sub) sub.textContent = `Đang trang trí tường của ${flLabel} (${frames.length}/8 khung tranh độc lập) — Tải nhiều ảnh để trình chiếu tự động!`;
+
+        body.innerHTML = `
+            <div class="space-y-3">
+                <!-- Tạo khung tranh mới trên tường tầng hiện tại -->
+                <div class="p-3 rounded-2xl bg-fuchsia-950/45 border border-fuchsia-400/40 space-y-2">
+                    <div class="text-xs font-extrabold text-fuchsia-200">➕ Thêm Khung Tranh Mới Lên Tường (${escapeHtml(flLabel)}):</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <input id="newWfTitleInp" maxlength="24" value="Góc Kỷ Niệm" placeholder="Tên khung tranh..." class="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white font-bold" />
+                        <select id="newWfSizeSel" class="px-2 py-1.5 rounded-xl bg-black/50 border border-white/15 text-xs text-amber-200 font-bold">
+                            ${sizeEntries.map((s) => `<option value="${s.id}" ${s.id === 'md' ? 'selected' : ''}>📐 ${s.label}</option>`).join('')}
+                        </select>
+                        <select id="newWfStyleSel" class="px-2 py-1.5 rounded-xl bg-black/50 border border-white/15 text-xs text-sky-200 font-bold">
+                            ${styleEntries.map((s) => `<option value="${s.id}">${s.label}</option>`).join('')}
+                        </select>
+                        <select id="newWfTransSel" class="px-2 py-1.5 rounded-xl bg-black/50 border border-white/15 text-xs text-emerald-200 font-bold">
+                            <option value="fade">✨ Mờ Dần + Zoom</option>
+                            <option value="slide">🎞️ Trượt Ngang</option>
+                            <option value="zoom">🔍 Phóng To Chuyển Cảnh</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="addNewWallFrameBtn" class="btn-press px-4 py-1.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-amber-400 text-slate-950 font-extrabold text-xs">+ Treo Khung Lên Tường</button>
+                        <button id="dragWallFramesShortcutBtn" class="btn-press px-3 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300/45 text-amber-200 font-extrabold text-xs">🛋️ Kéo Thả Vị Trí Khung Trực Tiếp Trên Tường</button>
+                    </div>
+                </div>
+
+                <!-- Danh sách các khung tranh trên tường tầng hiện tại -->
+                <div class="space-y-2.5">
+                    ${frames.length ? frames.map((fr, idx) => {
+                        const photos = Array.isArray(fr.photos) ? fr.photos : [];
+                        const focused = focusFrameId && focusFrameId === fr.id;
+                        return `<div class="p-3 rounded-2xl border ${focused ? 'bg-fuchsia-950/60 border-yellow-300 ring-2 ring-yellow-300/60' : 'bg-white/5 border-white/15'} space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                    <span class="px-2 py-0.5 rounded-lg bg-fuchsia-500/30 text-fuchsia-100 text-[10px] font-extrabold">#${idx + 1}</span>
+                                    <input data-wf-title="${fr.id}" maxlength="24" value="${escapeHtml(fr.title || '')}" placeholder="Tên khung..." class="flex-1 min-w-[110px] px-2 py-1 rounded-lg bg-black/45 border border-white/15 text-xs text-amber-100 font-extrabold" />
+                                    <span class="text-[10px] font-bold ${photos.length > 1 ? 'text-emerald-300' : 'text-amber-200/70'} whitespace-nowrap">${photos.length > 1 ? `🎞️ Trình chiếu ${photos.length} ảnh` : (photos.length === 1 ? '🖼️ 1 ảnh' : 'Trống')}</span>
+                                </div>
+                                <button data-wf-del="${fr.id}" class="btn-press px-2.5 py-1 rounded-lg bg-rose-500/30 text-rose-200 text-[10px] font-extrabold">🗑️ Xóa Khung</button>
+                            </div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+                                <label class="space-y-0.5"><span class="text-[9.5px] text-amber-200/80 font-bold">📐 Kích thước:</span>
+                                    <select data-wf-size="${fr.id}" class="w-full px-2 py-1 rounded-lg bg-black/50 border border-white/15 text-[11px] text-white font-bold">
+                                        ${sizeEntries.map((s) => `<option value="${s.id}" ${(fr.size || 'md') === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}
+                                    </select>
+                                </label>
+                                <label class="space-y-0.5"><span class="text-[9.5px] text-sky-200/80 font-bold">🎨 Viền khung:</span>
+                                    <select data-wf-style="${fr.id}" class="w-full px-2 py-1 rounded-lg bg-black/50 border border-white/15 text-[11px] text-white font-bold">
+                                        ${styleEntries.map((s) => `<option value="${s.id}" ${(fr.style || 'gold') === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}
+                                    </select>
+                                </label>
+                                <label class="space-y-0.5"><span class="text-[9.5px] text-emerald-200/80 font-bold">✨ Hiệu ứng động:</span>
+                                    <select data-wf-trans="${fr.id}" class="w-full px-2 py-1 rounded-lg bg-black/50 border border-white/15 text-[11px] text-white font-bold">
+                                        <option value="fade" ${(fr.transition || 'fade') === 'fade' ? 'selected' : ''}>✨ Mờ Dần + Zoom</option>
+                                        <option value="slide" ${fr.transition === 'slide' ? 'selected' : ''}>🎞️ Trượt Ngang</option>
+                                        <option value="zoom" ${fr.transition === 'zoom' ? 'selected' : ''}>🔍 Phóng To</option>
+                                    </select>
+                                </label>
+                                <label class="space-y-0.5"><span class="text-[9.5px] text-fuchsia-200/80 font-bold">⏱️ Tốc độ đổi ảnh:</span>
+                                    <select data-wf-speed="${fr.id}" class="w-full px-2 py-1 rounded-lg bg-black/50 border border-white/15 text-[11px] text-white font-bold">
+                                        ${[2, 4, 6, 10].map((sec) => `<option value="${sec}" ${(Number(fr.intervalSec) || 4) === sec ? 'selected' : ''}>Mỗi ${sec} giây</option>`).join('')}
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 text-[10px] text-amber-200/80">
+                                <label class="flex items-center gap-2"><span>↔️ Ngang:</span><input type="range" min="10" max="90" value="${Math.round((fr.rx ?? 0.75) * 100)}" data-wf-rx="${fr.id}" class="flex-1 accent-fuchsia-400" /></label>
+                                <label class="flex items-center gap-2"><span>↕️ Cao:</span><input type="range" min="14" max="43" value="${Math.round((fr.ry ?? 0.27) * 100)}" data-wf-ry="${fr.id}" class="flex-1 accent-fuchsia-400" /></label>
+                            </div>
+
+                            <!-- Tải nhiều ảnh cùng lúc để trình chiếu động -->
+                            <div class="space-y-1.5 pt-1 border-t border-white/10">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="btn-press px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-extrabold text-[11px] cursor-pointer">
+                                        📤 Tải Lên Nhiều Ảnh Trình Chiếu (${photos.length}/10)
+                                        <input type="file" multiple accept="image/*" data-wf-upload="${fr.id}" class="hidden" />
+                                    </label>
+                                    ${photos.length ? `<button data-wf-clrphotos="${fr.id}" class="btn-press px-2.5 py-1 rounded-lg bg-white/10 text-amber-200 text-[10px] font-bold">Xóa hết ảnh</button>` : ''}
+                                </div>
+                                ${photos.length ? `
+                                <div class="flex items-center gap-2 overflow-x-auto py-1">
+                                    ${photos.map((src, pIdx) => `
+                                        <div class="relative flex-shrink-0 w-16 h-12 rounded-lg overflow-hidden border border-amber-300/40 bg-black">
+                                            <img src="${src}" class="w-full h-full object-cover" />
+                                            <button type="button" data-wf-rmphoto="${fr.id}" data-wf-pidx="${pIdx}" title="Xóa ảnh này" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600/90 text-white text-[9px] font-extrabold flex items-center justify-center">✕</button>
+                                        </div>
+                                    `).join('')}
+                                </div>` : `<div class="text-[10px] text-amber-200/65">Chưa có ảnh nào — bấm <b>📤 Tải Lên Nhiều Ảnh</b> và chọn nhiều ảnh cùng lúc để khung tự động trình chiếu sống động trên tường!</div>`}
+                            </div>
+                        </div>`;
+                    }).join('') : `<div class="p-6 text-center rounded-2xl bg-white/5 border border-white/10 text-xs text-amber-200/75">Tường của <b>${escapeHtml(flLabel)}</b> chưa có khung tranh nào. Hãy bấm <b>+ Treo Khung Lên Tường</b> ở trên!</div>`}
+                </div>
+            </div>
+        `;
+
+        document.getElementById('addNewWallFrameBtn')?.addEventListener('click', () => {
+            if (frames.length >= 8) { showToast('⚠️ Mỗi tầng treo tối đa 8 khung tranh để giữ không gian đẹp & mượt!'); return; }
+            const title = (document.getElementById('newWfTitleInp')?.value || 'Khung Ảnh').trim();
+            const size = document.getElementById('newWfSizeSel')?.value || 'md';
+            const style = document.getElementById('newWfStyleSel')?.value || 'gold';
+            const transition = document.getElementById('newWfTransSel')?.value || 'fade';
+            const slots = [0.22, 0.52, 0.78, 0.36, 0.66, 0.16, 0.85, 0.45];
+            const rx = slots[frames.length % slots.length];
+            const ry = frames.length % 2 === 0 ? 0.25 : 0.33;
+            const newFr = { id: 'wf_' + Date.now() + '_' + frames.length, title, rx, ry, size, style, intervalSec: 4, transition, photos: [] };
+            frames.push(newFr);
+            saveGameOnline(true);
+            showToast(`🖼️ Đã treo thêm khung tranh mới lên tường ${flLabel}!`);
+            openWallFramesModal(newFr.id);
+        });
+        document.getElementById('dragWallFramesShortcutBtn')?.addEventListener('click', () => {
+            modal.classList.replace('flex', 'hidden');
+            layoutEditMode = true;
+            const btn = document.getElementById('toggleLayoutBtn');
+            if (btn) btn.className = 'btn-press glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-400 text-amber-950 whitespace-nowrap';
+            showToast('🛋️ Đã bật Xếp Đồ! Kéo thả trực tiếp các khung tranh trên tường đến vị trí bạn thích!');
+        });
+        body.querySelectorAll('[data-wf-title]').forEach((inp) => inp.addEventListener('change', () => {
+            const fr = frames.find((x) => x.id === inp.dataset.wfTitle);
+            if (fr) { fr.title = inp.value.trim(); saveGameOnline(true); }
+        }));
+        body.querySelectorAll('[data-wf-size]').forEach((sel) => sel.addEventListener('change', () => {
+            const fr = frames.find((x) => x.id === sel.dataset.wfSize);
+            if (fr) { fr.size = sel.value; saveGameOnline(true); showToast('📐 Đã đổi kích thước khung tranh!'); }
+        }));
+        body.querySelectorAll('[data-wf-style]').forEach((sel) => sel.addEventListener('change', () => {
+            const fr = frames.find((x) => x.id === sel.dataset.wfStyle);
+            if (fr) { fr.style = sel.value; saveGameOnline(true); }
+        }));
+        body.querySelectorAll('[data-wf-trans]').forEach((sel) => sel.addEventListener('change', () => {
+            const fr = frames.find((x) => x.id === sel.dataset.wfTrans);
+            if (fr) { fr.transition = sel.value; saveGameOnline(true); }
+        }));
+        body.querySelectorAll('[data-wf-speed]').forEach((sel) => sel.addEventListener('change', () => {
+            const fr = frames.find((x) => x.id === sel.dataset.wfSpeed);
+            if (fr) { fr.intervalSec = parseInt(sel.value, 10) || 4; saveGameOnline(true); }
+        }));
+        body.querySelectorAll('[data-wf-rx]').forEach((rng) => rng.addEventListener('input', () => {
+            const fr = frames.find((x) => x.id === rng.dataset.wfRx);
+            if (fr) { fr.rx = clamp(parseInt(rng.value, 10) / 100, 0.08, 0.92); saveLocal(); }
+        }));
+        body.querySelectorAll('[data-wf-ry]').forEach((rng) => rng.addEventListener('input', () => {
+            const fr = frames.find((x) => x.id === rng.dataset.wfRy);
+            if (fr) { fr.ry = clamp(parseInt(rng.value, 10) / 100, 0.14, 0.44); saveLocal(); }
+        }));
+        body.querySelectorAll('[data-wf-del]').forEach((b) => b.addEventListener('click', () => {
+            gameState.wallFramesByFloor[curFl] = frames.filter((x) => x.id !== b.dataset.wfDel);
+            saveGameOnline(true);
+            showToast('🗑️ Đã tháo khung tranh khỏi tường!');
+            openWallFramesModal();
+        }));
+        body.querySelectorAll('[data-wf-clrphotos]').forEach((b) => b.addEventListener('click', () => {
+            const fr = frames.find((x) => x.id === b.dataset.wfClrphotos);
+            if (fr) { fr.photos = []; saveGameOnline(true); openWallFramesModal(fr.id); }
+        }));
+        body.querySelectorAll('[data-wf-rmphoto]').forEach((b) => b.addEventListener('click', () => {
+            const fr = frames.find((x) => x.id === b.dataset.wfRmphoto);
+            const idx = parseInt(b.dataset.wfPidx, 10);
+            if (fr && Array.isArray(fr.photos)) { fr.photos.splice(idx, 1); saveGameOnline(true); openWallFramesModal(fr.id); }
+        }));
+        body.querySelectorAll('[data-wf-upload]').forEach((inp) => inp.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            e.target.value = '';
+            const fr = frames.find((x) => x.id === inp.dataset.wfUpload);
+            if (!fr || !files.length) return;
+            if (!Array.isArray(fr.photos)) fr.photos = [];
+            const roomLeft = Math.max(0, 10 - fr.photos.length);
+            if (roomLeft <= 0) { showToast('⚠️ Mỗi khung chứa tối đa 10 ảnh trình chiếu!'); return; }
+            let added = 0;
+            for (const f of files.slice(0, roomLeft)) {
+                if (global.MB_SOCIAL?.compressImageFile) {
+                    let url = await global.MB_SOCIAL.compressImageFile(f, 480, 0.72);
+                    if (url && url.length > 85000) url = await global.MB_SOCIAL.compressImageFile(f, 360, 0.62);
+                    if (url) { fr.photos.push(url); added++; }
+                }
+            }
+            if (added > 0) {
+                saveGameOnline(true);
+                showToast(`🎞️ Đã tải ${added} ảnh lên khung "${fr.title || 'Tranh'}"! Khung đang trình chiếu động trên tường!`);
+                openWallFramesModal(fr.id);
+            }
+        }));
+
+        modal.classList.replace('hidden', 'flex');
     }
 
     function openFloorsModal() {
@@ -11969,6 +12629,21 @@
                         }).join('')}
                     </div>
                 </div>
+                <div class="space-y-2 pt-2 border-t border-white/10">
+                    <div class="text-xs font-extrabold text-fuchsia-200">🐱 3. Phân Bổ Mèo Theo Từng Tầng Độc Lập (Mỗi tầng có đàn mèo, đồ đạc, phông nền & khung tranh riêng!):</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1">
+                        ${myCats.map((cat) => {
+                            const avail = ['floor1', 'garden', 'floor2', 'floor3', 'floor4', 'floor5'].filter((f) => f === 'floor1' || unlockedFloors.includes(f) || isAdmin());
+                            const cFl = cat.floor || 'floor1';
+                            return `<div class="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2 text-xs">
+                                <span class="font-extrabold text-amber-100 truncate">🐱 ${escapeHtml(cat.name)} <span class="text-[10px] text-emerald-300">(★${cat.tier || 1})</span></span>
+                                <select data-move-cat-fl="${cat.id}" class="px-2 py-1 rounded-lg bg-black/50 border border-fuchsia-400/35 text-[11px] text-amber-100 font-bold">
+                                    ${avail.map((f) => `<option value="${f}" ${f === cFl ? 'selected' : ''}>${FLOOR_LABEL_MAP[f] || f}</option>`).join('')}
+                                </select>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
             </div>
         `;
         body.querySelectorAll('[data-unlock-zone]').forEach((b) => b.addEventListener('click', () => {
@@ -11995,10 +12670,18 @@
             updateHUD(); saveGameOnline(true); openFloorsModal();
         }));
         body.querySelectorAll('[data-go-floor]').forEach((b) => b.addEventListener('click', () => {
-            gameState.activeFloor = b.dataset.goFloor;
-            customers = [];
             modal.classList.replace('flex', 'hidden');
-            updateHUD(); saveLocal();
+            switchToIndependentFloor(b.dataset.goFloor, false);
+            updateHUD();
+        }));
+        body.querySelectorAll('[data-move-cat-fl]').forEach((sel) => sel.addEventListener('change', () => {
+            const cat = myCats.find((c) => c.id === sel.dataset.moveCatFl);
+            if (!cat) return;
+            cat.floor = sel.value;
+            showToast(`🐱 Đã chuyển bé ${cat.name} sang ${FLOOR_LABEL_MAP[sel.value] || sel.value}!`);
+            renderFloorSwitcherBar();
+            updateStatusCard();
+            saveGameOnline(true);
         }));
         modal.classList.replace('hidden', 'flex');
     }
@@ -14446,6 +15129,18 @@ service cloud.firestore {
         document.getElementById('openProfileBtn')?.addEventListener('click', openProfileModal);
         document.getElementById('closeProfileBtn')?.addEventListener('click', () => document.getElementById('profileModal')?.classList.replace('flex', 'hidden'));
         document.getElementById('openShopBtn')?.addEventListener('click', () => openShopModal('toys'));
+        document.getElementById('openWallFramesBtn')?.addEventListener('click', () => openWallFramesModal());
+        document.getElementById('closeWallFramesBtn')?.addEventListener('click', () => document.getElementById('wallFramesModal')?.classList.replace('flex', 'hidden'));
+        document.getElementById('statusCatFloorSel')?.addEventListener('change', (e) => {
+            const cid = e.target.dataset.catId;
+            const cat = myCats.find((c) => c.id === cid);
+            if (!cat) return;
+            cat.floor = e.target.value;
+            showToast(`🐱 Đã đưa bé ${cat.name} sang ${FLOOR_LABEL_MAP[cat.floor] || cat.floor}!`);
+            renderFloorSwitcherBar();
+            updateStatusCard();
+            saveGameOnline(true);
+        });
         document.getElementById('openFloorsBtn')?.addEventListener('click', openFloorsModal);
         document.getElementById('closeFloorsBtn')?.addEventListener('click', () => document.getElementById('floorsModal')?.classList.replace('flex', 'hidden'));
         document.getElementById('openHospitalBtn')?.addEventListener('click', openHospitalModal);
@@ -14604,6 +15299,8 @@ service cloud.firestore {
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
         const hadSave = loadLocal();
+        ensureFloorStructures(gameState);
+        customers = getFloorCustomers(gameState.activeFloor || 'floor1');
         if (!hadSave || !myCats.length) {
             const starter = D().SHOP_CATALOG.cats[0];
             spawnCatalogCat(starter, 'Mướp Vàng');
